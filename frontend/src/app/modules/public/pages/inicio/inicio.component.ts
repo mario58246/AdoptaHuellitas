@@ -4,6 +4,7 @@ import {
   MascotaPublica,
   MascotasPublicasService,
 } from '../../services/mascotas-publicas.service';
+import { HISTORIAS_MUESTRA } from '../historias/historias.data';
 
 @Component({
   selector: 'app-inicio',
@@ -16,6 +17,7 @@ export class InicioComponent implements OnInit {
 
   readonly mascotas = signal<MascotaPublica[]>([]);
   readonly destacadas = computed(() => this.mascotas().slice(0, 3));
+  readonly historias = HISTORIAS_MUESTRA.slice(0, 2);
   readonly cargando = signal(true);
   readonly error = signal('');
 

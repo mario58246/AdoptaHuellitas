@@ -119,14 +119,111 @@ import {
   styleUrl: './portal-page.css',
   styles: [
     `
-      .portal-modal-backdrop { padding: 24px; display: grid; place-items: center; position: fixed; inset: 0; z-index: 20; overflow-y: auto; background: rgb(16 40 37 / 55%); }
-      .portal-application-modal { width: min(100%, 680px); max-height: calc(100vh - 48px); padding: 28px; position: relative; overflow-y: auto; border-radius: 16px; background: #fff; box-shadow: 0 24px 70px rgb(0 0 0 / 20%); }
-      .portal-modal-close { width: 34px; height: 34px; position: absolute; top: 16px; right: 16px; border: 1px solid var(--public-line); border-radius: 50%; color: var(--public-muted); background: white; font-size: 22px; cursor: pointer; }
-      .portal-application-modal h2 { margin: 0 0 7px; font: 800 24px 'Franklin Gothic Medium','Trebuchet MS',sans-serif; }
-      .portal-modal-intro { margin: 0 0 18px; color: var(--public-muted); font-size: 12px; line-height: 1.55; }
-      .portal-modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
-      .portal-modal-actions button { min-height: 41px; }
-      @media(max-width:600px){.portal-modal-backdrop{padding:10px}.portal-application-modal{max-height:calc(100vh - 20px);padding:22px 17px}.portal-modal-actions{flex-direction:column-reverse}.portal-modal-actions button{width:100%}}
+      .portal-modal-backdrop {
+        padding: 24px;
+        display: grid;
+        place-items: center;
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        overflow-y: auto;
+        background: rgb(16 40 37 / 55%);
+      }
+
+      .portal-application-modal {
+        width: min(100%, 430px);
+        max-height: calc(100vh - 48px);
+        padding: 24px;
+        position: relative;
+        overflow-y: auto;
+        border: 1px solid var(--public-orange-line);
+        border-radius: 18px;
+        background: var(--public-orange-pale);
+        box-shadow: 0 20px 48px rgb(16 40 37 / 20%);
+      }
+
+      .portal-modal-close {
+        width: 32px;
+        height: 32px;
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        border: 1px solid var(--public-orange-line);
+        border-radius: 8px;
+        color: var(--public-muted);
+        background: #fff;
+        font-size: 20px;
+        cursor: pointer;
+      }
+
+      .portal-application-modal h2 {
+        margin: 0 40px 7px 0;
+        font: 700 20px 'Franklin Gothic Medium', 'Trebuchet MS', sans-serif;
+      }
+
+      .portal-modal-intro {
+        margin: 0 0 18px;
+        color: var(--public-muted);
+        font-size: 12px;
+        line-height: 1.55;
+      }
+
+      .portal-application-modal .portal-form-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .portal-application-modal .portal-field.full {
+        grid-column: auto;
+      }
+
+      .portal-application-modal .portal-field {
+        gap: 6px;
+      }
+
+      .portal-application-modal .portal-field label {
+        font-size: 12px;
+        font-weight: 400;
+      }
+
+      .portal-application-modal .portal-field input,
+      .portal-application-modal .portal-field textarea {
+        min-height: 42px;
+        background: #fff;
+      }
+
+      .portal-application-modal .portal-field textarea {
+        min-height: 76px;
+      }
+
+      .portal-modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+      }
+
+      .portal-modal-actions button {
+        min-height: 42px;
+      }
+
+      @media (max-width: 600px) {
+        .portal-modal-backdrop {
+          padding: 10px;
+        }
+
+        .portal-application-modal {
+          max-height: calc(100vh - 20px);
+          padding: 22px 17px;
+        }
+
+        .portal-modal-actions {
+          flex-direction: column-reverse;
+        }
+
+        .portal-modal-actions button {
+          width: 100%;
+        }
+      }
     `,
   ],
 })

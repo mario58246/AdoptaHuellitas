@@ -24,23 +24,35 @@ import { ApiService } from '../../../../core/services/api.service';
       } @else if (cargando()) {
         <p class="portal-message" role="status">Cargando tu espacio…</p>
       } @else {
-        <div class="portal-grid">
-          <article class="portal-stat">
-            <span class="portal-stat-label">Mis solicitudes</span>
-            <strong>{{ solicitudes().length }}</strong>
-            <small>{{ pendientes() }} pendientes de respuesta</small>
-          </article>
-          <article class="portal-stat">
-            <span class="portal-stat-label">Adopciones aprobadas</span>
-            <strong>{{ aprobadas() }}</strong>
-            <small>Un nuevo comienzo compartido</small>
-          </article>
-          <article class="portal-stat">
-            <span class="portal-stat-label">Reportes de seguimiento</span>
-            <strong>{{ reportesPendientes() }}</strong>
-            <small>Pendientes o en revisión</small>
-          </article>
-        </div>
+        <section class="portal-summary" aria-labelledby="portal-summary-title">
+          <h2 id="portal-summary-title" class="portal-section-title">Resumen de tu actividad</h2>
+          <div class="portal-grid">
+            <article class="portal-stat">
+              <span class="portal-stat-icon" aria-hidden="true">♡</span>
+              <div class="portal-stat-copy">
+                <strong>{{ solicitudes().length }}</strong>
+                <span class="portal-stat-label">Mis solicitudes</span>
+                <small>{{ pendientes() }} pendientes de respuesta</small>
+              </div>
+            </article>
+            <article class="portal-stat">
+              <span class="portal-stat-icon" aria-hidden="true">▤</span>
+              <div class="portal-stat-copy">
+                <strong>{{ aprobadas() }}</strong>
+                <span class="portal-stat-label">Adopciones aprobadas</span>
+                <small>Un nuevo comienzo compartido</small>
+              </div>
+            </article>
+            <article class="portal-stat">
+              <span class="portal-stat-icon" aria-hidden="true">✓</span>
+              <div class="portal-stat-copy">
+                <strong>{{ reportesPendientes() }}</strong>
+                <span class="portal-stat-label">Reportes de seguimiento</span>
+                <small>Pendientes o vencidos</small>
+              </div>
+            </article>
+          </div>
+        </section>
 
         <section class="portal-home-section">
           <div class="portal-home-title">
@@ -96,20 +108,150 @@ import { ApiService } from '../../../../core/services/api.service';
   styleUrl: './portal-page.css',
   styles: [
     `
-      .portal-home-section { margin-top: 32px; }
-      .portal-home-title { margin-bottom: 15px; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
-      .portal-home-title .public-eyebrow { margin-bottom: 8px; }
-      .portal-home-title .portal-section-title { margin-bottom: 0; }
-      .portal-text-link { color: var(--public-green); font-size: 12px; font-weight: 700; white-space: nowrap; }
-      .portal-home-cards { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
-      .portal-home-card { min-height: 175px; padding: 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 9px; border: 1px solid var(--public-line); border-radius: 11px; background: white; transition: transform .18s ease, box-shadow .18s ease; }
-      .portal-home-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgb(23 49 46 / 7%); }
-      .portal-home-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 11px; color: var(--public-green); background: #e4f4ec; font-size: 20px; }
-      .portal-home-icon.icon-blue { color: #38798a; background: #e8f2f4; }
-      .portal-home-icon.icon-peach { color: #b9664b; background: #faeee8; }
-      .portal-home-card strong { font: 700 15px 'Franklin Gothic Medium','Trebuchet MS',sans-serif; }
-      .portal-home-card > span:last-child { color: var(--public-muted); font-size: 11px; line-height: 1.55; }
-      @media(max-width:700px){.portal-home-cards{grid-template-columns:1fr}.portal-home-card{min-height:0}.portal-home-title{align-items:flex-start;flex-direction:column}}
+      .portal-summary {
+        margin-bottom: 32px;
+      }
+
+      .portal-summary > .portal-section-title {
+        margin-bottom: 14px;
+      }
+
+      .portal-stat {
+        min-height: 99px;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+
+      .portal-stat-icon {
+        width: 48px;
+        height: 48px;
+        flex: 0 0 48px;
+        display: grid;
+        place-items: center;
+        border-radius: 14px;
+        color: var(--public-green);
+        background: #fff;
+        font-size: 23px;
+        font-weight: 700;
+      }
+
+      .portal-stat-copy {
+        min-width: 0;
+        display: grid;
+        gap: 4px;
+      }
+
+      .portal-stat-copy strong {
+        font: 700 28px/1 'Franklin Gothic Medium', 'Trebuchet MS', sans-serif;
+      }
+
+      .portal-stat-label {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 400;
+      }
+
+      .portal-stat-copy small {
+        margin-top: 0;
+      }
+
+      .portal-home-section {
+        margin-top: 32px;
+      }
+
+      .portal-home-title {
+        margin-bottom: 15px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .portal-home-title .public-eyebrow {
+        margin-bottom: 8px;
+      }
+
+      .portal-home-title .portal-section-title {
+        margin-bottom: 0;
+      }
+
+      .portal-text-link {
+        color: var(--public-green);
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .portal-home-cards {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .portal-home-card {
+        min-height: 175px;
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 9px;
+        border: 1px solid var(--public-orange-line);
+        border-radius: 11px;
+        background: var(--public-orange-pale);
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
+      }
+
+      .portal-home-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 24px rgb(23 49 46 / 7%);
+      }
+
+      .portal-home-icon {
+        width: 38px;
+        height: 38px;
+        display: grid;
+        place-items: center;
+        border-radius: 11px;
+        color: var(--public-green);
+        background: #e4f4ec;
+        font-size: 20px;
+      }
+
+      .portal-home-icon.icon-blue {
+        color: #38798a;
+        background: #e8f2f4;
+      }
+
+      .portal-home-icon.icon-peach {
+        color: #b9664b;
+        background: #faeee8;
+      }
+
+      .portal-home-card strong {
+        font: 700 16px 'Franklin Gothic Medium', 'Trebuchet MS', sans-serif;
+      }
+
+      .portal-home-card > span:last-child {
+        color: var(--public-muted);
+        font-size: 12px;
+        line-height: 1.55;
+      }
+
+      @media (max-width: 700px) {
+        .portal-home-cards {
+          grid-template-columns: 1fr;
+        }
+
+        .portal-home-card {
+          min-height: 0;
+        }
+
+        .portal-home-title {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+      }
     `,
   ],
 })

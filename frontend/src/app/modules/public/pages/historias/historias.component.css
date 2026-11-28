@@ -53,7 +53,8 @@
 }
 
 .story-gold {
-  background: #fff7e8;
+  color: #fff;
+  background: var(--public-green);
 }
 
 .story-blue {
@@ -86,8 +87,8 @@
 }
 
 .story-gold .story-tag {
-  color: #946517;
-  background: #f7ebcf;
+  color: #fff;
+  background: rgb(255 255 255 / 16%);
 }
 
 .story-blue .story-tag {
@@ -99,6 +100,16 @@
   margin: 0 0 8px;
   color: var(--public-muted);
   font-size: 11px;
+}
+
+.story-gold .story-pet,
+.story-gold .story-copy > p:not(.story-pet) {
+  color: #e4f4ef;
+}
+
+.story-gold .story-copy h2,
+.story-gold .story-name {
+  color: #fff;
 }
 
 .story-copy h2 {

@@ -6,6 +6,12 @@
   --public-mint: #00a991;
   --public-pale: #edf6f3;
   --public-line: #dce8e5;
+  --public-orange: #c79d2e;
+  --public-orange-pale: #fff4e8;
+  --public-orange-line: #f0dcc4;
+  --public-warm-surface: #fffaf4;
+  --public-purple: #713b8d;
+  --public-purple-hover: #5c2f75;
   font-family: 'Trebuchet MS', sans-serif;
   color: var(--public-ink);
   background: #fff;
@@ -77,14 +83,33 @@ a {
   background: #116557;
 }
 
-.public-button.secondary {
-  border-color: var(--public-line);
+.public-shell .public-button:not(.secondary) {
+  color: #fff;
+  background: var(--public-purple);
+}
+
+.public-shell .public-button:not(.secondary):hover {
+  background: var(--public-purple-hover);
+}
+
+.public-shell .public-button.secondary {
+  border-color: #c5e0d5;
   color: var(--public-green);
-  background: #fff;
+  background: #e8f4ee;
+}
+
+.public-shell .public-button.secondary:hover {
+  background: #dcefe6;
+}
+
+.public-button.secondary {
+  border-color: var(--public-orange-line);
+  color: var(--public-green);
+  background: var(--public-orange-pale);
 }
 
 .public-button.secondary:hover {
-  background: #f7fbf9;
+  background: #ffedd8;
 }
 
 .public-heading {

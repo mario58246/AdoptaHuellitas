@@ -20,6 +20,7 @@ export interface HistoriaAdopcion {
   imagen: string | null;
   imagen_display: string | null;
   estado: EstadoHistoria;
+  puede_editar: boolean;
   creado_en: string;
   fecha_publicacion: string | null;
 }
@@ -71,6 +72,7 @@ export interface Solicitud {
   id: number;
   mascota: number;
   mascota_nombre: string;
+  mascota_detalle: Mascota;
   adoptante: number | null;
   nombre_adoptante: string;
   correo_contacto: string;
@@ -83,6 +85,10 @@ export interface Solicitud {
   fecha_solicitud: string;
   fecha_resolucion: string | null;
   observaciones_admin: string;
+  recogida_contactada_en: string | null;
+  recogida_mensaje: string;
+  recogida_coordinada: boolean;
+  puede_coordinar_recogida: boolean;
 }
 
 export type SolicitudInput = Pick<

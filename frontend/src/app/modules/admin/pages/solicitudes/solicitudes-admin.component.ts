@@ -62,6 +62,15 @@ import { adminConfirmStyles, adminStyles } from '../../admin.styles';
                     @if (s.observaciones_admin) {
                       <div class="completo"><strong style="font-size:11px; color:#667975">OBSERVACIONES DEL REFUGIO</strong><p style="font-size:12px; margin:4px 0">{{ s.observaciones_admin }}</p></div>
                     }
+                    @if (s.recogida_coordinada) {
+                      <div class="completo adm-recogida">
+                        <strong style="font-size:11px; color:#667975">RECOGIDA COORDINADA POR EL ADOPTANTE</strong>
+                        <p style="font-size:12px; margin:4px 0">
+                          Aviso recibido el {{ s.recogida_contactada_en! | date:'dd/MM/yy HH:mm' }}.
+                          @if (s.recogida_mensaje) { {{ s.recogida_mensaje }} }
+                        </p>
+                      </div>
+                    }
                   </div>
                 </td>
               </tr>
@@ -99,7 +108,18 @@ import { adminConfirmStyles, adminStyles } from '../../admin.styles';
       </div>
     }
   `,
-  styles: [adminStyles, adminConfirmStyles],
+  styles: [
+    adminStyles,
+    adminConfirmStyles,
+    `
+      .adm-recogida {
+        padding: 10px 12px;
+        border-left: 3px solid #d97706;
+        border-radius: 8px;
+        background: #fff7ed;
+      }
+    `,
+  ],
 })
 export class SolicitudesAdminComponent implements OnInit {
   private readonly api = inject(ApiService);

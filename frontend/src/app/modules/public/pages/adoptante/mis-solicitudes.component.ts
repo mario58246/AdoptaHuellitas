@@ -2,10 +2,11 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Solicitud } from '../../../../core/models/api.models';
 import { ApiService } from '../../../../core/services/api.service';
+import { RecogidaCardComponent } from '../../components/recogida-card.component';
 
 @Component({
   selector: 'app-mis-solicitudes',
-  imports: [RouterLink],
+  imports: [RouterLink, RecogidaCardComponent],
   template: `
     <section class="portal-page">
       <div class="portal-page-heading">
@@ -46,6 +47,12 @@ import { ApiService } from '../../../../core/services/api.service';
               <span class="portal-badge" [class]="claseEstado(solicitud.estado_solicitud)">
                 {{ solicitud.estado_solicitud }}
               </span>
+              @if (solicitud.estado_solicitud === 'Aprobada') {
+                <app-recogida-card
+                  [solicitud]="solicitud"
+                  (coordinada)="actualizarSolicitud($event)"
+                />
+              }
             </article>
           }
         </div>
@@ -57,6 +64,7 @@ import { ApiService } from '../../../../core/services/api.service';
     `
       .portal-admin-note { margin-top: 9px !important; color: #42685a !important; }
       .portal-notice { margin-bottom: 20px; }
+      .portal-record app-recogida-card { grid-column: 1 / -1; margin-top: 4px; }
     `,
   ],
 })
@@ -84,6 +92,12 @@ export class MisSolicitudesComponent implements OnInit {
 
   formatearFecha(fecha: string): string {
     return new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium' }).format(new Date(fecha));
+  }
+
+  actualizarSolicitud(actualizada: Solicitud): void {
+    this.solicitudes.update((anteriores) =>
+      anteriores.map((item) => (item.id === actualizada.id ? actualizada : item)),
+    );
   }
 
   claseEstado(estado: Solicitud['estado_solicitud']): string {

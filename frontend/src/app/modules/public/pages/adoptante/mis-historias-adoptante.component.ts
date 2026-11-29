@@ -21,7 +21,13 @@ import { ApiService } from '../../../../core/services/api.service';
         <a class="portal-action-link" routerLink="/adoptante/inicio">← Volver al resumen</a>
       </div>
 
-      <div class="portal-panel historia-form-panel">
+      <div class="portal-panel historia-form-panel" id="historia-form">
+        @if (editandoId()) {
+          <p class="historia-editando" role="status">
+            Estás editando una historia. Si estaba publicada, volverá a revisión y dejará de
+            mostrarse en el muro hasta que el refugio la apruebe de nuevo.
+          </p>
+        }
         <form class="historia-form" (ngSubmit)="enviarHistoria()">
           <label>
             Título
@@ -55,8 +61,19 @@ import { ApiService } from '../../../../core/services/api.service';
           }
 
           <div class="historia-actions">
+            @if (editandoId()) {
+              <button class="historia-cancelar" type="button" (click)="cancelarEdicion()">
+                Cancelar edición
+              </button>
+            }
             <button class="public-button" type="submit" [disabled]="enviando()">
-              {{ enviando() ? 'Enviando…' : 'Enviar historia para revisión' }}
+              {{
+                enviando()
+                  ? 'Guardando…'
+                  : (editandoId()
+                      ? 'Guardar cambios'
+                      : 'Enviar historia para revisión')
+              }}
             </button>
           </div>
         </form>
@@ -67,9 +84,15 @@ import { ApiService } from '../../../../core/services/api.service';
           <h2 class="portal-section-title">Mis historias enviadas</h2>
           @for (historia of misHistorias(); track historia.id) {
             <article class="historia-item">
-              <div>
+              @if (historia.imagen_display) {
+                <img class="historia-miniatura" [src]="historia.imagen_display" [alt]="'Foto de ' + historia.nombre_mascota" />
+              }
+              <div class="historia-item-copy">
                 <strong>{{ historia.titulo }}</strong>
                 <span>{{ historia.nombre_mascota }}</span>
+                @if (historia.estado === 'Publicada') {
+                  <small>Si la editas, volverá a revisión y dejará de verse en el muro.</small>
+                }
               </div>
               <span
                 class="historia-estado"
@@ -80,6 +103,11 @@ import { ApiService } from '../../../../core/services/api.service';
               >
                 {{ historia.estado }}
               </span>
+              @if (historia.puede_editar) {
+                <button class="historia-editar" type="button" (click)="editar(historia)">
+                  Editar
+                </button>
+              }
             </article>
           }
         </div>
@@ -151,6 +179,28 @@ import { ApiService } from '../../../../core/services/api.service';
         background: #e5f5ec;
       }
 
+      .historia-editando {
+        margin: 0 0 14px;
+        padding: 10px 12px;
+        border-left: 3px solid #d97706;
+        border-radius: 8px;
+        background: #fff7ed;
+        color: #8a4b08;
+        font-size: 12px;
+        line-height: 1.55;
+      }
+
+      .historia-cancelar,
+      .historia-editar {
+        border: 0;
+        background: transparent;
+        color: var(--public-green);
+        font-size: 12px;
+        font-weight: 700;
+        text-decoration: underline;
+        cursor: pointer;
+      }
+
       .historia-listado {
         margin-top: 18px;
       }
@@ -164,9 +214,26 @@ import { ApiService } from '../../../../core/services/api.service';
         border-top: 1px solid var(--public-orange-line);
       }
 
+      .historia-miniatura {
+        width: 54px;
+        height: 54px;
+        flex: 0 0 54px;
+        border-radius: 9px;
+        object-fit: cover;
+      }
+
       .historia-item > div {
         display: grid;
         gap: 3px;
+      }
+
+      .historia-item-copy {
+        flex: 1 1 auto;
+      }
+
+      .historia-item-copy small {
+        color: #8a4b08;
+        font-size: 11px;
       }
 
       .historia-item strong {
@@ -222,6 +289,7 @@ export class MisHistoriasAdoptanteComponent implements OnInit {
   readonly enviando = signal(false);
   readonly error = signal('');
   readonly mensaje = signal('');
+  readonly editandoId = signal<number | null>(null);
 
   titulo = '';
   nombreMascota = '';
@@ -252,6 +320,32 @@ export class MisHistoriasAdoptanteComponent implements OnInit {
     this.imagen = archivo;
   }
 
+  editar(historia: HistoriaAdopcion): void {
+    if (!historia.puede_editar) {
+      return;
+    }
+    this.editandoId.set(historia.id);
+    this.titulo = historia.titulo;
+    this.nombreMascota = historia.nombre_mascota;
+    this.relato = historia.relato;
+    this.imagen = null;
+    this.error.set('');
+    this.mensaje.set('');
+    document.getElementById('historia-form')?.scrollIntoView({ behavior: 'smooth' });
+    this.cdr.markForCheck();
+  }
+
+  cancelarEdicion(): void {
+    this.editandoId.set(null);
+    this.titulo = '';
+    this.nombreMascota = '';
+    this.relato = '';
+    this.imagen = null;
+    this.error.set('');
+    this.mensaje.set('');
+    this.cdr.markForCheck();
+  }
+
   enviarHistoria(): void {
     const titulo = this.titulo.trim();
     const nombreMascota = this.nombreMascota.trim();
@@ -266,35 +360,47 @@ export class MisHistoriasAdoptanteComponent implements OnInit {
     this.error.set('');
     this.mensaje.set('');
 
-    this.api
-      .crearHistoria({
-        titulo,
-        nombre_mascota: nombreMascota,
-        relato,
-        imagen: this.imagen,
-      })
-      .subscribe({
-        next: (historia) => {
-          this.titulo = '';
-          this.nombreMascota = '';
-          this.relato = '';
-          this.imagen = null;
-          this.enviando.set(false);
+    const id = this.editandoId();
+    const estadoAnterior = id
+      ? this.misHistorias().find((item) => item.id === id)?.estado
+      : undefined;
+    const datos = {
+      titulo,
+      nombre_mascota: nombreMascota,
+      relato,
+      imagen: this.imagen,
+    };
+    const peticion = id ? this.api.editarHistoria(id, datos) : this.api.crearHistoria(datos);
+
+    peticion.subscribe({
+      next: (historia) => {
+        this.enviando.set(false);
+        this.titulo = '';
+        this.nombreMascota = '';
+        this.relato = '';
+        this.imagen = null;
+        if (id) {
+          this.editandoId.set(null);
           this.mensaje.set(
-            'Historia enviada. Queda pendiente de revisión del refugio.',
+            estadoAnterior === 'Publicada'
+              ? 'Tu historia volvió a revisión: dejará de mostrarse en el muro hasta que el refugio la apruebe de nuevo.'
+              : 'Cambios guardados. El refugio los revisará.',
           );
-          this.misHistorias.update((anteriores) => [
-            historia,
-            ...anteriores.filter((item) => item.id !== historia.id),
-          ]);
-          this.cdr.markForCheck();
-        },
-        error: (error: HttpErrorResponse) => {
-          this.enviando.set(false);
-          this.error.set(this.mensajeApi(error));
-          this.cdr.markForCheck();
-        },
-      });
+        } else {
+          this.mensaje.set('Historia enviada. Queda pendiente de revisión del refugio.');
+        }
+        this.misHistorias.update((anteriores) => [
+          historia,
+          ...anteriores.filter((item) => item.id !== historia.id),
+        ]);
+        this.cdr.markForCheck();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.enviando.set(false);
+        this.error.set(this.mensajeApi(error));
+        this.cdr.markForCheck();
+      },
+    });
   }
 
   private cargarMisHistorias(): void {

@@ -173,6 +173,7 @@ class HistorialMedicoSerializer(serializers.ModelSerializer):
 class HistoriaAdopcionSerializer(serializers.ModelSerializer):
     imagen_display = serializers.SerializerMethodField()
     autor_username = serializers.CharField(source="autor.username", read_only=True)
+    puede_editar = serializers.SerializerMethodField()
 
     class Meta:
         model = HistoriaAdopcion
@@ -185,6 +186,7 @@ class HistoriaAdopcionSerializer(serializers.ModelSerializer):
             "imagen",
             "imagen_display",
             "estado",
+            "puede_editar",
             "creado_en",
             "fecha_publicacion",
         ]
@@ -193,6 +195,7 @@ class HistoriaAdopcionSerializer(serializers.ModelSerializer):
             "autor_username",
             "imagen_display",
             "estado",
+            "puede_editar",
             "creado_en",
             "fecha_publicacion",
         ]
@@ -212,10 +215,20 @@ class HistoriaAdopcionSerializer(serializers.ModelSerializer):
     def get_imagen_display(self, obj):
         return obj.imagen.url if obj.imagen else None
 
+    def get_puede_editar(self, obj):
+        request = self.context.get("request")
+        usuario = getattr(request, "user", None)
+        if not getattr(usuario, "is_authenticated", False):
+            return False
+        return obj.puede_editar and (usuario.is_staff or obj.autor_id == usuario.id)
+
 
 class SolicitudAdopcionSerializer(serializers.ModelSerializer):
     adoptante = serializers.PrimaryKeyRelatedField(read_only=True)
     mascota_nombre = serializers.CharField(source="mascota.nombre", read_only=True)
+    mascota_detalle = MascotaRescatadaSerializer(source="mascota", read_only=True)
+    recogida_coordinada = serializers.BooleanField(read_only=True)
+    puede_coordinar_recogida = serializers.BooleanField(read_only=True)
 
     def validate_mascota(self, mascota):
         if (
@@ -233,6 +246,7 @@ class SolicitudAdopcionSerializer(serializers.ModelSerializer):
             "id",
             "mascota",
             "mascota_nombre",
+            "mascota_detalle",
             "adoptante",
             "nombre_adoptante",
             "correo_contacto",
@@ -245,13 +259,22 @@ class SolicitudAdopcionSerializer(serializers.ModelSerializer):
             "fecha_solicitud",
             "fecha_resolucion",
             "observaciones_admin",
+            "recogida_contactada_en",
+            "recogida_mensaje",
+            "recogida_coordinada",
+            "puede_coordinar_recogida",
         ]
         read_only_fields = [
             "adoptante",
+            "mascota_detalle",
             "estado_solicitud",
             "fecha_solicitud",
             "fecha_resolucion",
             "observaciones_admin",
+            "recogida_contactada_en",
+            "recogida_mensaje",
+            "recogida_coordinada",
+            "puede_coordinar_recogida",
         ]
 
 

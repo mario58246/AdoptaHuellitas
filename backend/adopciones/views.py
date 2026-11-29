@@ -105,7 +105,7 @@ class HistorialMedicoViewSet(viewsets.ModelViewSet):
 class HistoriaAdopcionViewSet(viewsets.ModelViewSet):
     serializer_class = HistoriaAdopcionSerializer
     queryset = HistoriaAdopcion.objects.all()
-    http_method_names = ["get", "post", "head", "options"]
+    http_method_names = ["get", "post", "put", "patch", "head", "options"]
 
     def get_queryset(self):
         queryset = HistoriaAdopcion.objects.select_related("autor").all()
@@ -114,6 +114,9 @@ class HistoriaAdopcionViewSet(viewsets.ModelViewSet):
             return queryset.filter(estado=HistoriaAdopcion.EstadoHistoria.PUBLICADA)
         if self.request.user.is_staff:
             return queryset
+        # El autor puede recuperar y editar sus propias historias en cualquier estado editable.
+        if self.action in {"retrieve", "update", "partial_update"} and self.request.user.is_authenticated:
+            return queryset.filter(autor=self.request.user)
         return queryset.filter(estado=HistoriaAdopcion.EstadoHistoria.PUBLICADA)
 
     @action(detail=False, methods=["get"], url_path="bandeja")
@@ -123,10 +126,10 @@ class HistoriaAdopcionViewSet(viewsets.ModelViewSet):
         return Response(serializer.data)
 
     def get_permissions(self):
-        # El muro público solo lee historias aprobadas; enviar exige sesión.
+        # El muro público solo lee historias aprobadas; enviar y editar exigen sesión.
         if self.action in {"list", "retrieve"}:
             return [AllowAny()]
-        if self.action in {"create", "mis_historias"}:
+        if self.action in {"create", "mis_historias", "update", "partial_update"}:
             return [IsAuthenticated()]
         # Publicar, rechazar, retirar, republicar y eliminar son solo del refugio.
         return [IsAdminUser()]
@@ -136,6 +139,22 @@ class HistoriaAdopcionViewSet(viewsets.ModelViewSet):
             autor=self.request.user,
             estado=HistoriaAdopcion.EstadoHistoria.PENDIENTE,
         )
+
+    def perform_update(self, serializer):
+        historia = serializer.instance
+        if not self.request.user.is_staff and historia.autor_id != self.request.user.id:
+            raise PermissionDenied("Solo puedes editar tus propias historias.")
+        if not self.request.user.is_staff and not historia.puede_editar:
+            raise ValidationError(
+                "Esta historia ya no se puede editar. "
+                "Las historias rechazadas o retiradas solo las gestiona el refugio."
+            )
+        cambios = {}
+        if historia.estado == HistoriaAdopcion.EstadoHistoria.PUBLICADA:
+            # Toda edición de una historia publicada la devuelve a revisión y la quita del muro.
+            cambios["estado"] = HistoriaAdopcion.EstadoHistoria.PENDIENTE
+            cambios["fecha_publicacion"] = None
+        serializer.save(**cambios)
 
     @action(detail=False, methods=["get"], url_path="mis-historias")
     def mis_historias(self, request):
@@ -225,6 +244,23 @@ class SolicitudAdopcionViewSet(viewsets.ModelViewSet):
     def rechazar(self, request, pk=None):
         solicitud = self.get_object()
         rechazar_solicitud(solicitud, request.data.get("observaciones", ""))
+        return Response(self.get_serializer(solicitud).data)
+
+    @action(detail=True, methods=["post"], url_path="coordinar-recogida")
+    def coordinar_recogida(self, request, pk=None):
+        """El adoptante avisa al refugio de que quiere ir a recoger a su mascota."""
+        solicitud = self.get_object()
+        if not request.user.is_staff and solicitud.adoptante_id != request.user.id:
+            raise PermissionDenied("Esta solicitud pertenece a otro adoptante.")
+        if solicitud.estado_solicitud != SolicitudAdopcion.EstadoSolicitud.APROBADA:
+            raise ValidationError("Solo puedes coordinar la recogida de una adopción aprobada.")
+        if solicitud.recogida_coordinada:
+            raise ValidationError("Ya coordinaste la recogida con el refugio.")
+        solicitud.recogida_contactada_en = timezone.now()
+        solicitud.recogida_mensaje = str(request.data.get("mensaje", "")).strip()[:1000]
+        solicitud.save(
+            update_fields=["recogida_contactada_en", "recogida_mensaje"]
+        )
         return Response(self.get_serializer(solicitud).data)
 
 

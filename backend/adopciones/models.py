@@ -196,6 +196,8 @@ class SolicitudAdopcion(models.Model):
     fecha_solicitud = models.DateTimeField(auto_now_add=True)
     fecha_resolucion = models.DateTimeField(null=True, blank=True)
     observaciones_admin = models.TextField(blank=True)
+    recogida_contactada_en = models.DateTimeField(null=True, blank=True)
+    recogida_mensaje = models.TextField(blank=True)
 
     class Meta:
         verbose_name = "Solicitud de adopción"
@@ -204,6 +206,18 @@ class SolicitudAdopcion(models.Model):
 
     def __str__(self):
         return f"{self.nombre_adoptante} → {self.mascota.nombre}"
+
+    @property
+    def recogida_coordinada(self):
+        return self.recogida_contactada_en is not None
+
+    @property
+    def puede_coordinar_recogida(self):
+        """El adoptante solo coordina la recogida tras una adopción aprobada."""
+        return (
+            self.estado_solicitud == self.EstadoSolicitud.APROBADA
+            and not self.recogida_coordinada
+        )
 
 
 class SeguimientoPostAdopcion(models.Model):
@@ -342,6 +356,8 @@ class HistoriaAdopcion(models.Model):
         RECHAZADA = "Rechazada", "Rechazada"
         RETIRADA = "Retirada", "Retirada"
 
+    ESTADOS_EDITABLES = (EstadoHistoria.PENDIENTE, EstadoHistoria.PUBLICADA)
+
     autor = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -366,3 +382,8 @@ class HistoriaAdopcion(models.Model):
 
     def __str__(self):
         return f"{self.nombre_mascota}: {self.titulo}"
+
+    @property
+    def puede_editar(self):
+        """El autor puede editar mientras revisan o después de publicar; al hacerlo vuelve a revisión."""
+        return self.estado in self.ESTADOS_EDITABLES

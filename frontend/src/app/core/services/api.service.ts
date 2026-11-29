@@ -90,6 +90,25 @@ export class ApiService {
     return this.http.post<HistoriaAdopcion>(`${API_BASE_URL}/historias/`, cuerpo);
   }
 
+  editarHistoria(
+    id: number,
+    datos: {
+      titulo: string;
+      nombre_mascota: string;
+      relato: string;
+      imagen?: File | null;
+    },
+  ): Observable<HistoriaAdopcion> {
+    const cuerpo = new FormData();
+    cuerpo.append('titulo', datos.titulo);
+    cuerpo.append('nombre_mascota', datos.nombre_mascota);
+    cuerpo.append('relato', datos.relato);
+    if (datos.imagen) {
+      cuerpo.append('imagen', datos.imagen, datos.imagen.name);
+    }
+    return this.http.patch<HistoriaAdopcion>(`${API_BASE_URL}/historias/${id}/`, cuerpo);
+  }
+
   aprobarHistoria(id: number): Observable<HistoriaAdopcion> {
     return this.http.post<HistoriaAdopcion>(`${API_BASE_URL}/historias/${id}/aprobar/`, {});
   }
@@ -173,6 +192,13 @@ export class ApiService {
     return this.http.post<Solicitud>(`${API_BASE_URL}/solicitudes/${id}/rechazar/`, {
       observaciones,
     });
+  }
+
+  coordinarRecogida(id: number, mensaje = ''): Observable<Solicitud> {
+    return this.http.post<Solicitud>(
+      `${API_BASE_URL}/solicitudes/${id}/coordinar-recogida/`,
+      { mensaje },
+    );
   }
 
   seguimientos(solicitud?: number): Observable<ResumenApi<Seguimiento>> {

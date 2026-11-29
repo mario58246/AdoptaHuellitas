@@ -4,10 +4,11 @@ import { forkJoin } from 'rxjs';
 import { Seguimiento, Solicitud } from '../../../../core/models/api.models';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ApiService } from '../../../../core/services/api.service';
+import { RecogidaCardComponent } from '../../components/recogida-card.component';
 
 @Component({
   selector: 'app-inicio-adoptante',
-  imports: [RouterLink],
+  imports: [RouterLink, RecogidaCardComponent],
   template: `
     <section class="portal-page">
       <div class="portal-page-heading">
@@ -53,6 +54,26 @@ import { ApiService } from '../../../../core/services/api.service';
             </article>
           </div>
         </section>
+
+        @if (aprobadasParaRecogida().length) {
+          <section class="portal-home-section" aria-labelledby="recogida-titulo">
+            <div class="portal-home-title">
+              <div>
+                <p class="public-eyebrow">NUEVA FAMILIA</p>
+                <h2 id="recogida-titulo" class="portal-section-title">Coordina la recogida</h2>
+              </div>
+              <a class="portal-text-link" routerLink="/adoptante/solicitudes">Ver mis solicitudes →</a>
+            </div>
+            <div class="portal-recogida-lista">
+              @for (solicitud of aprobadasParaRecogida(); track solicitud.id) {
+                <app-recogida-card
+                  [solicitud]="solicitud"
+                  (coordinada)="actualizarSolicitud($event)"
+                />
+              }
+            </div>
+          </section>
+        }
 
         <section class="portal-home-section">
           <div class="portal-home-title">
@@ -158,6 +179,11 @@ import { ApiService } from '../../../../core/services/api.service';
 
       .portal-home-section {
         margin-top: 32px;
+      }
+
+      .portal-recogida-lista {
+        display: grid;
+        gap: 14px;
       }
 
       .portal-home-title {
@@ -268,6 +294,11 @@ export class InicioAdoptanteComponent implements OnInit {
   readonly aprobadas = computed(
     () => this.solicitudes().filter((item) => item.estado_solicitud === 'Aprobada').length,
   );
+  readonly aprobadasParaRecogida = computed(() =>
+    this.solicitudes()
+      .filter((item) => item.estado_solicitud === 'Aprobada')
+      .slice(0, 2),
+  );
   readonly reportesPendientes = computed(
     () =>
       this.seguimientos().filter(
@@ -294,6 +325,12 @@ export class InicioAdoptanteComponent implements OnInit {
         this.cargando.set(false);
       },
     });
+  }
+
+  actualizarSolicitud(actualizada: Solicitud): void {
+    this.solicitudes.update((anteriores) =>
+      anteriores.map((item) => (item.id === actualizada.id ? actualizada : item)),
+    );
   }
 
   formatearFecha(fecha: string): string {

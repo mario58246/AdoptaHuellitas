@@ -530,3 +530,138 @@ class UrlImagenTests(TestCase):
                     "https://www.magnific.com/es/fotos-vectores-gratis/vaca-animada"
                 )
         self.assertIn("página web", str(error.exception))
+
+
+class RecogidaEdicionHistoriaTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.usuario = get_user_model().objects.create_user(
+            username="adoptante-recogida", password="clave-segura-123"
+        )
+        self.otro = get_user_model().objects.create_user(
+            username="otro-adoptante", password="clave-segura-123"
+        )
+        self.mascota = MascotaRescatada.objects.create(
+            nombre="Lía",
+            especie="Perro",
+            edad_aproximada_meses=18,
+            tamaño="Mediano",
+            sexo="Hembra",
+            codigo_chip="981000777777777",
+            historia="Le encanta caminar por la tarde.",
+        )
+        self.solicitud = SolicitudAdopcion.objects.create(
+            mascota=self.mascota,
+            adoptante=self.usuario,
+            nombre_adoptante="Angie Galindez",
+            correo_contacto="angie@example.com",
+            telefono="3001234567",
+            direccion_residencia="Calle 1 # 2-3",
+            estado_solicitud=SolicitudAdopcion.EstadoSolicitud.APROBADA,
+        )
+
+    def test_api_expone_foto_y_detalles_y_registra_la_recogida(self):
+        self.client.force_authenticate(self.usuario)
+        respuesta = self.client.get("/api/solicitudes/")
+        self.assertEqual(respuesta.status_code, 200)
+        datos = respuesta.data[0]
+        self.assertEqual(datos["mascota_detalle"]["nombre"], "Lía")
+        self.assertEqual(datos["mascota_detalle"]["sexo"], "Hembra")
+        self.assertTrue(datos["puede_coordinar_recogida"])
+        self.assertFalse(datos["recogida_coordinada"])
+
+        respuesta = self.client.post(
+            f"/api/solicitudes/{self.solicitud.id}/coordinar-recogida/",
+            {"mensaje": "Puedo ir el sábado por la mañana."},
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 200, respuesta.data)
+        self.assertTrue(respuesta.data["recogida_coordinada"])
+        self.assertIsNotNone(respuesta.data["recogida_contactada_en"])
+        self.assertEqual(respuesta.data["recogida_mensaje"], "Puedo ir el sábado por la mañana.")
+
+        respuesta = self.client.post(
+            f"/api/solicitudes/{self.solicitud.id}/coordinar-recogida/",
+            {},
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 400)
+
+    def test_solo_el_adoptante_y_solo_aprobadas_pueden_coordinar(self):
+        self.solicitud.estado_solicitud = SolicitudAdopcion.EstadoSolicitud.PENDIENTE
+        self.solicitud.save(update_fields=["estado_solicitud"])
+        self.client.force_authenticate(self.usuario)
+        respuesta = self.client.post(
+            f"/api/solicitudes/{self.solicitud.id}/coordinar-recogida/",
+            {},
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 400)
+
+        self.solicitud.estado_solicitud = SolicitudAdopcion.EstadoSolicitud.APROBADA
+        self.solicitud.save(update_fields=["estado_solicitud"])
+        self.client.force_authenticate(self.otro)
+        respuesta = self.client.post(
+            f"/api/solicitudes/{self.solicitud.id}/coordinar-recogida/",
+            {},
+            format="json",
+        )
+        self.assertIn(respuesta.status_code, (403, 404))
+
+    def test_autor_edita_historia_publicada_y_vuelve_a_revision(self):
+        historia = HistoriaAdopcion.objects.create(
+            autor=self.usuario,
+            titulo="Título anterior",
+            nombre_mascota="Lía",
+            relato="Un relato largo y bonito sobre nuestra nueva vida juntos.",
+            estado=HistoriaAdopcion.EstadoHistoria.PUBLICADA,
+            fecha_publicacion=timezone.now(),
+        )
+        self.client.force_authenticate(self.usuario)
+        respuesta = self.client.patch(
+            f"/api/historias/{historia.id}/",
+            {
+                "titulo": "Título corregido",
+                "relato": "Un relato aún más bonito sobre nuestra nueva vida juntos.",
+            },
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 200, respuesta.data)
+        self.assertEqual(respuesta.data["estado"], HistoriaAdopcion.EstadoHistoria.PENDIENTE)
+        self.assertIsNone(respuesta.data["fecha_publicacion"])
+
+        historia.refresh_from_db()
+        self.assertEqual(historia.titulo, "Título corregido")
+        self.assertEqual(historia.fecha_publicacion, None)
+
+        self.client.force_authenticate(None)
+        self.assertEqual(len(self.client.get("/api/historias/").data), 0)
+
+    def test_autor_no_edita_historia_ajena_ni_estados_cerrados(self):
+        propia = HistoriaAdopcion.objects.create(
+            autor=self.usuario,
+            titulo="Cerrada",
+            nombre_mascota="Lía",
+            relato="Un relato largo y bonito sobre nuestra nueva vida juntos.",
+            estado=HistoriaAdopcion.EstadoHistoria.RECHAZADA,
+        )
+        ajena = HistoriaAdopcion.objects.create(
+            autor=self.otro,
+            titulo="Ajena",
+            nombre_mascota="Mora",
+            relato="Otro relato largo y bonito sobre una adopción muy feliz.",
+            estado=HistoriaAdopcion.EstadoHistoria.PENDIENTE,
+        )
+        self.client.force_authenticate(self.usuario)
+        respuesta = self.client.patch(
+            f"/api/historias/{propia.id}/", {"titulo": "Intento"}, format="json"
+        )
+        self.assertEqual(respuesta.status_code, 400)
+
+        respuesta = self.client.patch(
+            f"/api/historias/{ajena.id}/", {"titulo": "Intento"}, format="json"
+        )
+        self.assertIn(respuesta.status_code, (403, 404))
+
+        self.client.force_authenticate(None)
+        self.assertFalse(self.client.get("/api/historias/").data)

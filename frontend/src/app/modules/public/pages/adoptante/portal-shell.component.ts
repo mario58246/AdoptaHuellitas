@@ -37,6 +37,7 @@ import { ContactoRefugioComponent } from '../../components/contacto-refugio.comp
           <a routerLink="/adoptante/inicio" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Resumen</a>
           <a routerLink="/adoptante/solicitudes" routerLinkActive="active">Mis solicitudes</a>
           <a routerLink="/adoptante/post-adopcion" routerLinkActive="active">Post adopción</a>
+          <a routerLink="/adoptante/historias" routerLinkActive="active">Mis historias</a>
         </nav>
         <div class="portal-account">
           <span class="portal-greeting">Hola, {{ auth.nombre }}</span>

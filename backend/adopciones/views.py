@@ -114,14 +114,19 @@ class HistoriaAdopcionViewSet(viewsets.ModelViewSet):
         return queryset.filter(estado=HistoriaAdopcion.EstadoHistoria.PUBLICADA)
 
     def get_permissions(self):
+        # El muro público solo lee historias aprobadas; enviar exige sesión.
         if self.action in {"list", "retrieve"}:
             return [AllowAny()]
         if self.action in {"create", "mis_historias"}:
             return [IsAuthenticated()]
+        # Publicar, rechazar, retirar, republicar y eliminar son solo del refugio.
         return [IsAdminUser()]
 
     def perform_create(self, serializer):
-        serializer.save(autor=self.request.user)
+        serializer.save(
+            autor=self.request.user,
+            estado=HistoriaAdopcion.EstadoHistoria.PENDIENTE,
+        )
 
     @action(detail=False, methods=["get"], url_path="mis-historias")
     def mis_historias(self, request):
@@ -144,6 +149,32 @@ class HistoriaAdopcionViewSet(viewsets.ModelViewSet):
         historia.fecha_publicacion = None
         historia.save(update_fields=["estado", "fecha_publicacion"])
         return Response(self.get_serializer(historia).data)
+
+    @action(detail=True, methods=["post"])
+    def retirar(self, request, pk=None):
+        """Quita la historia del muro sin borrarla: pasa a la bandeja del refugio."""
+        historia = self.get_object()
+        historia.estado = HistoriaAdopcion.EstadoHistoria.RETIRADA
+        historia.fecha_publicacion = None
+        historia.save(update_fields=["estado", "fecha_publicacion"])
+        return Response(self.get_serializer(historia).data)
+
+    @action(detail=True, methods=["post"], url_path="republicar")
+    def republicar(self, request, pk=None):
+        """Recupera una historia retirada y la vuelve a mostrar en el muro."""
+        historia = self.get_object()
+        historia.estado = HistoriaAdopcion.EstadoHistoria.PUBLICADA
+        historia.fecha_publicacion = timezone.now()
+        historia.save(update_fields=["estado", "fecha_publicacion"])
+        return Response(self.get_serializer(historia).data)
+
+    @action(detail=True, methods=["post"])
+    def eliminar(self, request, pk=None):
+        """Borrado definitivo, ejecutado solo desde la bandeja del panel admin."""
+        historia = self.get_object()
+        titulo = historia.titulo
+        historia.delete()
+        return Response({"eliminada": True, "titulo": titulo})
 
 
 class SolicitudAdopcionViewSet(viewsets.ModelViewSet):

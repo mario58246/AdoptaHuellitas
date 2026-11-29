@@ -120,10 +120,10 @@ export const routes: Routes = [
       {
         path: 'historias',
         loadComponent: () =>
-          import('./modules/public/pages/historias/historias.component').then(
-            (module) => module.HistoriasComponent,
-          ),
-        title: 'Historias · Mi espacio · Adopta Huellitas',
+          import(
+            './modules/public/pages/adoptante/mis-historias-adoptante.component'
+          ).then((module) => module.MisHistoriasAdoptanteComponent),
+        title: 'Mis historias · Mi espacio · Adopta Huellitas',
       },
       { path: 'cuenta', pathMatch: 'full', redirectTo: 'inicio' },
     ],

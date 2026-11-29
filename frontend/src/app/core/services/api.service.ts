@@ -87,6 +87,21 @@ export class ApiService {
     return this.http.post<HistoriaAdopcion>(`${API_BASE_URL}/historias/${id}/rechazar/`, {});
   }
 
+  retirarHistoria(id: number): Observable<HistoriaAdopcion> {
+    return this.http.post<HistoriaAdopcion>(`${API_BASE_URL}/historias/${id}/retirar/`, {});
+  }
+
+  republicarHistoria(id: number): Observable<HistoriaAdopcion> {
+    return this.http.post<HistoriaAdopcion>(`${API_BASE_URL}/historias/${id}/republicar/`, {});
+  }
+
+  eliminarHistoria(id: number): Observable<{ eliminada: boolean; titulo: string }> {
+    return this.http.post<{ eliminada: boolean; titulo: string }>(
+      `${API_BASE_URL}/historias/${id}/eliminar/`,
+      {},
+    );
+  }
+
   crearMascota(datos: MascotaInput, imagen?: File | null): Observable<Mascota> {
     return this.http.post<Mascota>(
       `${API_BASE_URL}/mascotas/`,

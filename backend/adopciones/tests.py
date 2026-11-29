@@ -3,8 +3,8 @@ from io import StringIO
 from unittest.mock import MagicMock, patch
 
 from django.contrib.auth import get_user_model
-from django.core.management import call_command
 from django.core.exceptions import ValidationError
+from django.core.management import CommandError, call_command
 from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -89,6 +89,76 @@ class MascotasDemoCommandTests(TestCase):
             MascotaRescatada.objects.filter(estado_adopcion="Disponible").count(),
             5,
         )
+
+    @patch(
+        "adopciones.management.commands.cargar_datos_demo.secrets.token_urlsafe",
+        return_value="clave-demo-temporal",
+    )
+    def test_full_demo_command_is_idempotent_and_creates_related_workflows(
+        self, generar_contrasena
+    ):
+        salida = StringIO()
+        call_command("cargar_datos_demo", stdout=salida)
+        call_command("cargar_datos_demo", stdout=StringIO())
+
+        usuario = get_user_model().objects.get(username="demo_adoptante")
+        self.assertTrue(usuario.check_password("clave-demo-temporal"))
+        self.assertFalse(usuario.is_staff)
+        self.assertIn("Contraseña temporal: clave-demo-temporal", salida.getvalue())
+        self.assertEqual(MascotaRescatada.objects.count(), 6)
+        self.assertEqual(HistoriaAdopcion.objects.filter(autor=usuario).count(), 3)
+        self.assertEqual(HistorialMedico.objects.count(), 3)
+
+        solicitudes = SolicitudAdopcion.objects.filter(adoptante=usuario)
+        self.assertEqual(solicitudes.count(), 3)
+        aprobada = solicitudes.get(
+            estado_solicitud=SolicitudAdopcion.EstadoSolicitud.APROBADA
+        )
+        reportes = SeguimientoPostAdopcion.objects.filter(solicitud=aprobada)
+        self.assertEqual(reportes.count(), 15)
+        self.assertEqual(
+            reportes.get(numero_reporte=1).estado,
+            SeguimientoPostAdopcion.EstadoReporte.APROBADO,
+        )
+        self.assertEqual(
+            reportes.get(numero_reporte=2).estado,
+            SeguimientoPostAdopcion.EstadoReporte.EN_REVISION,
+        )
+        self.assertEqual(
+            set(solicitudes.values_list("estado_solicitud", flat=True)),
+            {
+                SolicitudAdopcion.EstadoSolicitud.PENDIENTE,
+                SolicitudAdopcion.EstadoSolicitud.APROBADA,
+                SolicitudAdopcion.EstadoSolicitud.RECHAZADA,
+            },
+        )
+
+        self.assertEqual(
+            MascotaRescatada.objects.get(codigo_chip="999999999999901").estado_adopcion,
+            EstadoAdopcion.EN_PROCESO,
+        )
+        self.assertEqual(
+            MascotaRescatada.objects.get(codigo_chip="999999999999903").estado_adopcion,
+            EstadoAdopcion.ADOPTADO,
+        )
+        self.assertEqual(
+            MascotaRescatada.objects.get(codigo_chip="999999999999906").estado_adopcion,
+            EstadoAdopcion.FALLECIDO,
+        )
+        self.assertIsNotNone(
+            MascotaRescatada.objects.get(codigo_chip="999999999999906").fecha_baja
+        )
+        generar_contrasena.assert_called_once()
+
+    def test_full_demo_command_refuses_non_sqlite_database(self):
+        with patch(
+            "adopciones.management.commands.cargar_datos_demo.connection"
+        ) as connection_mock:
+            connection_mock.vendor = "postgresql"
+            with self.assertRaises(CommandError):
+                call_command("cargar_datos_demo")
+
+        self.assertEqual(MascotaRescatada.objects.count(), 0)
 
 
 class ApiTests(TestCase):

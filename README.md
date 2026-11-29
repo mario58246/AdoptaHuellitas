@@ -102,14 +102,17 @@ La sección pública está organizada en páginas independientes: Inicio (`/`), 
 
 El acceso de adoptantes permite crear una cuenta en `/adoptante/registro` e iniciar sesión en `/adoptante/ingresar`. El registro crea usuarios sin permisos administrativos; el inicio de sesión usa JWT en `/api/token/`.
 
-Para agregar mascotas de ejemplo a la base local, desde la raíz:
+Después de las migraciones, abre otra terminal y, desde la raíz del repositorio, carga los datos
+de prueba completos:
 
 ```powershell
 cd backend
-python manage.py cargar_mascotas_demo
+python manage.py cargar_datos_demo
 ```
 
-El comando agrega cinco mascotas disponibles y es seguro de ejecutar más de una vez; no modifica los registros existentes.
+El comando funciona **solo con SQLite local** y se niega a escribir si la base configurada es PostgreSQL/Supabase. Agrega cinco mascotas de muestra y una para probar Bajas, tres historias (publicada, pendiente y rechazada), tres solicitudes (pendiente, aprobada y rechazada), tres registros médicos y los 15 seguimientos de la adopción aprobada. También crea `demo_adoptante` con una contraseña aleatoria que se muestra una sola vez. Es idempotente: se puede repetir sin duplicar esos ejemplos ni cambiar la contraseña. Si la pierdes, puedes restablecerla con `python manage.py changepassword demo_adoptante`.
+
+Si solo quieres agregar las cinco mascotas de ejemplo, ejecuta `python manage.py cargar_mascotas_demo`.
 
 ## Endpoints principales
 

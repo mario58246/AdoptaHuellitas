@@ -55,6 +55,15 @@ export class ApiService {
       .pipe(map((respuesta) => this.normalizar(respuesta)));
   }
 
+  /** Bandeja privada del refugio: incluye pendientes, retiradas y rechazadas. */
+  bandejaHistorias(): Observable<ResumenApi<HistoriaAdopcion>> {
+    return this.http
+      .get<HistoriaAdopcion[] | ResumenApi<HistoriaAdopcion>>(
+        `${API_BASE_URL}/historias/bandeja/`,
+      )
+      .pipe(map((respuesta) => this.normalizar(respuesta)));
+  }
+
   misHistorias(): Observable<ResumenApi<HistoriaAdopcion>> {
     return this.http
       .get<HistoriaAdopcion[] | ResumenApi<HistoriaAdopcion>>(

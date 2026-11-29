@@ -108,10 +108,19 @@ class HistoriaAdopcionViewSet(viewsets.ModelViewSet):
     http_method_names = ["get", "post", "head", "options"]
 
     def get_queryset(self):
-        queryset = HistoriaAdopcion.objects.all()
+        queryset = HistoriaAdopcion.objects.select_related("autor").all()
+        # El muro público es siempre el mismo, incluso si quien lo visita es el refugio.
+        if self.action == "list":
+            return queryset.filter(estado=HistoriaAdopcion.EstadoHistoria.PUBLICADA)
         if self.request.user.is_staff:
             return queryset
         return queryset.filter(estado=HistoriaAdopcion.EstadoHistoria.PUBLICADA)
+
+    @action(detail=False, methods=["get"], url_path="bandeja")
+    def bandeja(self, request):
+        """Bandeja privada del refugio: todas las historias, sin importar su estado."""
+        serializer = self.get_serializer(self.get_queryset(), many=True)
+        return Response(serializer.data)
 
     def get_permissions(self):
         # El muro público solo lee historias aprobadas; enviar exige sesión.

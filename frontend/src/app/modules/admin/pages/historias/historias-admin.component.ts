@@ -338,7 +338,7 @@ export class HistoriasAdminComponent implements OnInit {
 
   private cargar(): void {
     this.cargando = true;
-    this.api.historias().subscribe({
+    this.api.bandejaHistorias().subscribe({
       next: (respuesta) => {
         this.historias = respuesta.results;
         this.cargando = false;

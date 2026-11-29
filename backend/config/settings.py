@@ -7,6 +7,7 @@ funcione en local (SQLite) y en producción (PostgreSQL/Supabase + Cloudinary).
 from datetime import timedelta
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
 import environ
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -75,11 +76,31 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
-# Base de datos: SQLite por defecto en desarrollo; DATABASE_URL (Supabase)
-# cuando se configura en Render.
+# Base de datos: DATABASE_URL para despliegues o variables SUPABASE_DB_*
+# para conectar un entorno local directamente con Supabase.
 DATABASE_URL = env("DATABASE_URL", default="")
+SUPABASE_DB_HOST = env("SUPABASE_DB_HOST", default="")
+
 if DATABASE_URL:
     DATABASES = {"default": env.db_url("DATABASE_URL")}
+elif SUPABASE_DB_HOST:
+    SUPABASE_DB_PASSWORD = env("SUPABASE_DB_PASSWORD", default="")
+    if not SUPABASE_DB_PASSWORD:
+        raise ImproperlyConfigured(
+            "Configura SUPABASE_DB_PASSWORD en el archivo .env para conectar con Supabase."
+        )
+
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": env("SUPABASE_DB_NAME", default="postgres"),
+            "USER": env("SUPABASE_DB_USER", default="postgres"),
+            "PASSWORD": SUPABASE_DB_PASSWORD,
+            "HOST": SUPABASE_DB_HOST,
+            "PORT": env("SUPABASE_DB_PORT", default="5432"),
+            "OPTIONS": {"sslmode": env("SUPABASE_DB_SSLMODE", default="require")},
+        }
+    }
 else:
     DATABASES = {
         "default": {

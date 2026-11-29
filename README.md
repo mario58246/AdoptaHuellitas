@@ -48,10 +48,27 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 ### 2. Variables de entorno
 
 ```powershell
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-En local dejar `DATABASE_URL=` y `CLOUDINARY_URL=` vacíos para usar SQLite y archivos locales.
+Para trabajar con SQLite local, deja `DATABASE_URL=` y `SUPABASE_DB_HOST=` vacíos, y
+`CLOUDINARY_URL=` vacío para usar archivos locales.
+
+Para conectar el backend a Supabase:
+
+1. En el dashboard del proyecto, abre **Connect** y consulta los datos de conexión de PostgreSQL
+   (host, puerto y usuario). Copia esos valores en `SUPABASE_DB_HOST`, `SUPABASE_DB_PORT` y
+   `SUPABASE_DB_USER` dentro del `.env` de la raíz. La base suele llamarse `postgres`.
+   Si la conexión directa no es accesible desde tu red, selecciona **Session pooler** en Connect
+   y usa los datos que aparecen allí.
+2. Ingresa la contraseña de la base de datos en `SUPABASE_DB_PASSWORD=` en ese mismo `.env`.
+   Es la contraseña de PostgreSQL del proyecto, no la anon key ni la service role key. Si no la
+   recuerdas, restablécela desde la configuración de base de datos de Supabase.
+3. Conserva `SUPABASE_DB_SSLMODE=require` y deja `DATABASE_URL=` vacío para usar estas variables.
+
+El `.env` está excluido de Git; no compartas ni subas la contraseña. En despliegues que ya usan
+`DATABASE_URL`, esa variable mantiene prioridad sobre `SUPABASE_DB_*`. Después de conectar Supabase,
+ejecuta las migraciones desde `backend` con `python manage.py migrate`.
 
 ### 3. Backend
 

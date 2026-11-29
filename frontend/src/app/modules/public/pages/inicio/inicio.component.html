@@ -160,19 +160,35 @@
         <a class="home-button home-button-light" routerLink="/historias">Ver todas las historias <span aria-hidden="true">→</span></a>
       </div>
       <div class="home-story-grid">
-        @for (historia of historias; track historia.nombre) {
+        @for (historia of historias(); track historia.key) {
           <article class="home-story-card" [class]="historia.estilo">
-            <img [src]="historia.imagen" [alt]="'Historia ilustrativa de ' + historia.nombre" loading="lazy" />
+            @if (historia.imagen) {
+              <img
+                [src]="historia.imagen"
+                [alt]="historia.esMuestra ? 'Historia ilustrativa de ' + historia.nombre : 'Foto de ' + historia.nombre"
+                loading="lazy"
+              />
+            } @else {
+              <div class="home-story-placeholder" aria-hidden="true">🐾</div>
+            }
             <div class="home-story-copy">
               <span class="home-story-tag">{{ historia.etiqueta }}</span>
               <p>{{ historia.mascota }}</p>
               <h3>{{ historia.cita }}</h3>
+              @if (!historia.esMuestra) {
+                <p class="home-story-relato">{{ historia.relato }}</p>
+              }
               <a routerLink="/historias">Leer la historia <span aria-hidden="true">→</span></a>
             </div>
           </article>
         }
       </div>
-      <p class="home-story-disclaimer">Historias e imágenes ilustrativas de ejemplo. Se reemplazarán por testimonios reales con autorización de sus familias.</p>
+      <p class="home-story-disclaimer">
+        Las historias reales se muestran después de la aprobación del refugio. Las tarjetas ilustrativas completan el espacio cuando hay menos de dos historias publicadas.
+      </p>
+      @if (errorHistorias()) {
+        <p class="home-story-disclaimer" role="status">{{ errorHistorias() }}</p>
+      }
     </div>
   </section>
 

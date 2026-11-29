@@ -12,7 +12,10 @@ import { AuthService, RegistroAdoptante } from '../../../../core/services/auth.s
       <section class="account-card">
         <p class="public-eyebrow">UN NUEVO COMIENZO</p>
         <h1>Crea tu cuenta</h1>
-        <p class="account-lead">Regístrate para iniciar tus solicitudes de adopción y consultar su estado.</p>
+        <p class="account-lead">
+          Completa todos los campos para crear tu cuenta. La contraseña debe tener al menos 8 caracteres,
+          no ser común ni incluir tus datos personales.
+        </p>
 
         <form class="account-form" (ngSubmit)="registrar()" #formulario="ngForm">
           <div class="account-name-row">
@@ -66,6 +69,9 @@ import { AuthService, RegistroAdoptante } from '../../../../core/services/auth.s
                 {{ verClave ? 'Ocultar' : 'Ver' }}
               </button>
             </div>
+            <small class="account-hint">
+              Evita contraseñas como “12345678” o que incluyan tu nombre o usuario.
+            </small>
           </div>
 
           <div class="account-field">

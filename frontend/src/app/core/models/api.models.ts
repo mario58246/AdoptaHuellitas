@@ -3,7 +3,20 @@ export type Tamano = 'Pequeño' | 'Mediano' | 'Grande';
 export type EstadoAdopcion = 'Disponible' | 'En Proceso' | 'Adoptado' | 'Fallecido';
 export type EstadoSolicitud = 'Pendiente' | 'En Revisión' | 'Aprobada' | 'Rechazada';
 export type EstadoReporte = 'Pendiente' | 'En Revisión' | 'Aprobado' | 'Vencido';
+export type EstadoHistoria = 'Pendiente' | 'Publicada' | 'Rechazada';
 export type Semaforo = 'verde' | 'azul' | 'amarillo' | 'rojo';
+
+export interface HistoriaAdopcion {
+  id: number;
+  titulo: string;
+  nombre_mascota: string;
+  relato: string;
+  imagen: string | null;
+  imagen_display: string | null;
+  estado: EstadoHistoria;
+  creado_en: string;
+  fecha_publicacion: string | null;
+}
 
 export interface Mascota {
   id: number;

@@ -4,7 +4,7 @@ Plataforma Full Stack para gestionar rescates, adopciones responsables, historia
 
 ## Arquitectura
 
-- **Backend:** Python 3.11+, Django 5.1 y Django REST Framework + SimpleJWT.
+- **Backend:** Python 3.13, Django 5.1 y Django REST Framework + SimpleJWT.
 - **Frontend:** Angular 19+ (actualmente 21) con componentes standalone + Tailwind CSS + CSS3 (Glassmorphism).
 - **Base de datos:** SQLite en desarrollo; PostgreSQL en Supabase mediante `DATABASE_URL` en producción.
 - **Archivos:** locales en `/media/` durante desarrollo; Cloudinary en producción + URLs externas (Drive/YouTube).
@@ -27,6 +27,13 @@ AdoptaHuellitas/
 ```
 
 ## Configuración local (Windows / PowerShell)
+
+### Requisitos previos
+
+- Git.
+- Python 3.13 (los comandos de esta guía usan `py -3.13`).
+- Node.js 20.19+, 22.12+ o 24+, requerido por Angular 21. El proyecto declara npm 11.7.0;
+  Node.js incluye npm.
 
 ### 1. Clonar y crear entorno
 
@@ -85,13 +92,13 @@ API: `http://127.0.0.1:8000/api/` · Admin: `http://127.0.0.1:8000/admin/`
 
 ```powershell
 cd frontend
-npm install
+npm ci
 npm start
 ```
 
 SPA: `http://localhost:4200/` · Accesos: `http://localhost:4200/ingresar` · Panel: `http://localhost:4200/admin`
 
-La sección pública está organizada en páginas independientes: Inicio (`/`), catálogo (`/catalogo`), proceso de adopción (`/como-funciona`) e historias (`/historias`). El catálogo consulta las mascotas disponibles en la API.
+La sección pública está organizada en páginas independientes: Inicio (`/`), catálogo (`/catalogo`), proceso de adopción (`/como-funciona`) e historias (`/historias`). El catálogo consulta las mascotas disponibles en la API. Los adoptantes autenticados pueden enviar una historia con una foto opcional; el refugio debe aprobarla para que aparezca públicamente.
 
 El acceso de adoptantes permite crear una cuenta en `/adoptante/registro` e iniciar sesión en `/adoptante/ingresar`. El registro crea usuarios sin permisos administrativos; el inicio de sesión usa JWT en `/api/token/`.
 
@@ -115,6 +122,10 @@ El comando agrega cinco mascotas disponibles y es seguro de ejecutar más de una
 | GET | `/api/mascotas/bajas/` | Listado de mascotas fallecidas | Admin |
 | PATCH | `/api/mascotas/{id}/` | Editar ficha o cambiar estado (en Bajas solo estado) | Admin |
 | GET/POST | `/api/historial-medico/` | Ficha clínica | Público / Admin |
+| GET/POST | `/api/historias/` | Leer historias publicadas / enviar historia pendiente | Público / Adoptante |
+| GET | `/api/historias/mis-historias/` | Consultar estado de mis historias | Adoptante |
+| POST | `/api/historias/{id}/aprobar/` | Publicar una historia revisada | Admin |
+| POST | `/api/historias/{id}/rechazar/` | Rechazar una historia | Admin |
 | POST | `/api/solicitudes/` | Enviar postulación | Adoptante |
 | POST | `/api/solicitudes/{id}/aprobar/` | Aprobar y generar 15 reportes | Admin |
 | POST | `/api/solicitudes/{id}/rechazar/` | Rechazar solicitud | Admin |
@@ -159,7 +170,7 @@ Panel en **`http://localhost:4200/admin`**. La landing pública sigue en `http:/
 - Si no tenés superusuario: `cd backend && python manage.py createsuperuser`.
 - El token JWT se guarda en `localStorage` (`adopta_sesion`) y se envía automáticamente en cada petición.
 - Pantallas: Resumen, Mascotas (alta/edición + microchip ISO, sin borrado), **Bajas** (botón **Reestablecer**), Solicitudes (aprobar/rechazar), Seguimiento (matriz de 15 reportes y semáforo) e Historial médico. Dar de baja, reestablecer, aprobar/rechazar solicitudes y aprobar/corregir reportes usan modales propios de Angular, sin avisos nativos del navegador.
-- La landing pública toma las mascotas `Disponible` desde la API y muestra **máximo 6 fichas** con entrada animada y efecto hover; si hay más, invita a ingresar para ver el catálogo completo.
+- La página de inicio toma las mascotas `Disponible` desde la API y muestra hasta **3 fichas destacadas**; el catálogo muestra todas las mascotas disponibles.
 - Si una mascota no tiene imagen cargada, se usan los vectores grises semitransparentes de `frontend/public/assets/mascotas/` según su especie. La imagen del hero solo se usa en “Un hogar cambia una vida”.
 - En el alta/edición de mascotas se puede subir una foto real desde el equipo o usar una URL externa. El archivo se envía como `multipart/form-data` y se sirve desde `/media/`; la API devuelve la URL absoluta para que la imagen aparezca en el panel y en la landing. En producción, Cloudinary reemplaza al almacenamiento local.
 - La URL externa debe ser **directa a la imagen** (`.jpg`, `.png`, `.webp`, Cloudinary, Drive, etc.). El backend rechaza URLs de páginas web con un mensaje claro; en la landing, si una imagen externa falla, se usa el vector gris de la especie.
@@ -172,10 +183,12 @@ Estructura del frontend:
 ```text
 frontend/src/app/
 ├── core/          # modelos, ApiService, AuthService, interceptor y guard
-├── modules/admin/ # shell, rutas, estilos y páginas del panel
-├── modules/public/# pantalla de accesos (/ingresar)
-├── app.ts         # landing pública de Mario (catálogo cargado desde la API)
-└── app-shell.ts   # raíz con <router-outlet>
+├── modules/
+│   ├── admin/     # shell, rutas, estilos y páginas del panel
+│   └── public/    # shell, páginas públicas y portal del adoptante
+├── app.routes.ts  # rutas de la SPA
+├── app.config.ts  # configuración de Angular
+└── app-shell.ts   # componente raíz con <router-outlet>
 ```
 
 ## Referencias de diseño

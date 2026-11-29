@@ -1,10 +1,11 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../../../core/services/auth.service';
+import { ContactoRefugioComponent } from '../../components/contacto-refugio.component';
 
 @Component({
   selector: 'app-portal-shell',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [ContactoRefugioComponent, RouterLink, RouterLinkActive, RouterOutlet],
   template: `
     <div class="portal-shell">
       <header class="portal-header">
@@ -19,14 +20,7 @@ import { AuthService } from '../../../../core/services/auth.service';
           <a routerLink="/adoptante/historias" routerLinkActive="active">Historias</a>
         </nav>
         <div class="portal-header-actions">
-          <a
-            class="portal-help-link"
-            aria-label="Contactar al refugio"
-            href="mailto:ag123angie1@gmail.com?subject=Consulta%20para%20el%20refugio&body=Hola%2C%20quiero%20consultar%20sobre%20adopci%C3%B3n."
-          >
-            <span aria-hidden="true">?</span>
-            <span>Contactar al refugio</span>
-          </a>
+          <app-contacto-refugio variant="portal" />
           <button class="portal-logout" type="button" aria-label="Cerrar sesión" (click)="cerrarSesion()">
             <span class="portal-logout-full">Cerrar sesión</span>
             <span class="portal-logout-short" aria-hidden="true">Salir</span>

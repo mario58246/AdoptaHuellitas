@@ -1,0 +1,208 @@
+import { Component, Input } from '@angular/core';
+
+let siguienteIdContacto = 0;
+
+@Component({
+  selector: 'app-contacto-refugio',
+  template: `
+    <button
+      type="button"
+      [class.portal-help-link]="variant === 'portal'"
+      [class.public-button]="variant === 'cta'"
+      [class.secondary]="variant === 'cta'"
+      [class.contact-cta]="variant === 'cta'"
+      aria-label="Contactar al refugio"
+      (click)="contactDialog.showModal()"
+    >
+      @if (variant === 'portal') {
+        <span aria-hidden="true">?</span>
+      }
+      <span>Contactar al refugio</span>
+      @if (variant === 'cta') {
+        <span aria-hidden="true">↗</span>
+      }
+    </button>
+
+    <dialog #contactDialog class="portal-contact-dialog" [attr.aria-labelledby]="titleId">
+      <div class="portal-contact-content">
+        <button
+          class="portal-contact-close"
+          type="button"
+          aria-label="Cerrar datos de contacto"
+          (click)="contactDialog.close()"
+        >
+          ×
+        </button>
+        <p class="public-eyebrow">ESTAMOS PARA AYUDARTE</p>
+        <h2 [id]="titleId">Contactar al refugio</h2>
+        <p>Escríbenos o llámanos si tienes dudas sobre una adopción.</p>
+        <a href="tel:+573136410020">
+          <span aria-hidden="true">☎</span>
+          <span><small>Teléfono</small>+57 313 641 0020</span>
+        </a>
+        <a href="mailto:ag123angie1@gmail.com">
+          <span aria-hidden="true">✉</span>
+          <span><small>Correo electrónico</small>ag123angie1@gmail.com</span>
+        </a>
+        <span class="portal-contact-location">Pasto, Nariño, Colombia</span>
+      </div>
+    </dialog>
+  `,
+  styles: [
+    `
+      :host {
+        display: inline-flex;
+      }
+
+      .portal-help-link {
+        min-height: 40px;
+        padding: 0 13px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border: 0;
+        border-radius: 9px;
+        color: #fff;
+        background: var(--public-green);
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+
+      .portal-help-link > span:first-child {
+        width: 22px;
+        height: 22px;
+        display: inline-grid;
+        place-items: center;
+        border-radius: 7px;
+        background: rgb(255 255 255 / 17%);
+        font-size: 14px;
+      }
+
+      .portal-help-link:hover {
+        background: rgb(255 255 255 / 14%);
+      }
+
+      .contact-cta {
+        border-color: #c5e0d5;
+        color: var(--public-green);
+        background: #e8f4ee;
+      }
+
+      .public-button.secondary.contact-cta:hover {
+        background: #dcefe6;
+      }
+
+      .portal-contact-dialog {
+        width: min(440px, calc(100% - 32px));
+        max-width: none;
+        padding: 0;
+        border: 0;
+        border-radius: 18px;
+        color: var(--public-ink);
+        background: #fff;
+        box-shadow: 0 24px 70px rgb(16 40 37 / 25%);
+      }
+
+      .portal-contact-dialog::backdrop {
+        background: rgb(11 31 28 / 58%);
+        backdrop-filter: blur(3px);
+      }
+
+      .portal-contact-content {
+        position: relative;
+        padding: 30px;
+      }
+
+      .portal-contact-content h2 {
+        margin: 0 0 8px;
+        font: 700 24px/1.2 'Franklin Gothic Medium', 'Trebuchet MS', sans-serif;
+      }
+
+      .portal-contact-content > p:not(.public-eyebrow) {
+        margin: 0 0 20px;
+        color: var(--public-muted);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      .portal-contact-content > a {
+        margin-top: 10px;
+        padding: 12px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border: 1px solid var(--public-line);
+        border-radius: 11px;
+        color: var(--public-ink);
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .portal-contact-content > a > span:first-child {
+        width: 36px;
+        height: 36px;
+        display: grid;
+        place-items: center;
+        border-radius: 10px;
+        color: var(--public-green);
+        background: #e1f4e9;
+        font-size: 17px;
+      }
+
+      .portal-contact-content > a small {
+        margin-bottom: 3px;
+        display: block;
+        color: var(--public-muted);
+        font-size: 10px;
+        font-weight: 600;
+      }
+
+      .portal-contact-location {
+        margin-top: 16px;
+        display: block;
+        color: var(--public-muted);
+        font-size: 12px;
+      }
+
+      .portal-contact-close {
+        width: 34px;
+        height: 34px;
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        border: 0;
+        border-radius: 50%;
+        color: var(--public-muted);
+        background: #f1f5f4;
+        font-size: 22px;
+        cursor: pointer;
+      }
+
+      @media (max-width: 520px) {
+        .portal-help-link {
+          min-height: 36px;
+          padding-inline: 9px;
+          font-size: 11px;
+        }
+
+        .portal-help-link > span:first-child {
+          width: 20px;
+          height: 20px;
+        }
+
+        .portal-help-link > span:last-child {
+          display: none;
+        }
+      }
+    `,
+  ],
+})
+export class ContactoRefugioComponent {
+  @Input() variant: 'portal' | 'cta' = 'portal';
+
+  readonly titleId = `contact-title-${++siguienteIdContacto}`;
+}

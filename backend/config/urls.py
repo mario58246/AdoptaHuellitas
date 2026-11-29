@@ -11,6 +11,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from adopciones.serializers import AdoptaTokenObtainPairSerializer
 from adopciones.views import (
+    HistoriaAdopcionViewSet,
     HistorialMedicoViewSet,
     MascotaViewSet,
     RegistroAdoptanteView,
@@ -25,6 +26,7 @@ class AdoptaTokenObtainPairView(TokenObtainPairView):
 
 router = DefaultRouter()
 router.register("mascotas", MascotaViewSet, basename="mascota")
+router.register("historias", HistoriaAdopcionViewSet, basename="historia")
 router.register("historial-medico", HistorialMedicoViewSet, basename="historial")
 router.register("solicitudes", SolicitudAdopcionViewSet, basename="solicitud")
 router.register("seguimientos", SeguimientoPostAdopcionViewSet, basename="seguimiento")

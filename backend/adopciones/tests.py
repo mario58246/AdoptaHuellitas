@@ -12,6 +12,7 @@ from rest_framework.test import APIClient
 from .imagenes import validar_url_imagen
 from .models import (
     EstadoAdopcion,
+    HistoriaAdopcion,
     HistorialMedico,
     MascotaRescatada,
     SeguimientoPostAdopcion,
@@ -230,6 +231,45 @@ class ApiTests(TestCase):
         respuesta = self.client.get("/api/mascotas/")
         self.assertEqual(respuesta.status_code, 200)
         self.assertEqual(len(respuesta.data), 1)
+
+    def test_historia_requiere_login_y_revision_admin_antes_de_publicarse(self):
+        datos = {
+            "titulo": "Nuestra nueva vida",
+            "nombre_mascota": "Mora",
+            "relato": "Desde que llegó a casa, cada día compartimos paseos y momentos felices.",
+            "estado": HistoriaAdopcion.EstadoHistoria.PUBLICADA,
+        }
+
+        respuesta = self.client.post("/api/historias/", datos, format="json")
+        self.assertIn(respuesta.status_code, (401, 403))
+
+        self.client.force_authenticate(self.usuario)
+        respuesta = self.client.post("/api/historias/", datos, format="json")
+        self.assertEqual(respuesta.status_code, 201, respuesta.data)
+        self.assertEqual(respuesta.data["estado"], HistoriaAdopcion.EstadoHistoria.PENDIENTE)
+
+        historia_id = respuesta.data["id"]
+        self.assertEqual(len(self.client.get("/api/historias/").data), 0)
+        propias = self.client.get("/api/historias/mis-historias/")
+        self.assertEqual(propias.status_code, 200)
+        self.assertEqual(propias.data[0]["id"], historia_id)
+
+        respuesta = self.client.post(
+            f"/api/historias/{historia_id}/aprobar/", {}, format="json"
+        )
+        self.assertEqual(respuesta.status_code, 403)
+
+        self.client.force_authenticate(self.admin)
+        respuesta = self.client.post(
+            f"/api/historias/{historia_id}/aprobar/", {}, format="json"
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta.data["estado"], HistoriaAdopcion.EstadoHistoria.PUBLICADA)
+
+        self.client.force_authenticate(None)
+        publicadas = self.client.get("/api/historias/")
+        self.assertEqual(len(publicadas.data), 1)
+        self.assertEqual(publicadas.data[0]["id"], historia_id)
 
     def test_anonimo_no_puede_crear_mascota(self):
         respuesta = self.client.post(

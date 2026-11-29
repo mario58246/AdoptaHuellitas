@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import {
   BajaInput,
+  HistoriaAdopcion,
   HistorialMedicoItem,
   Mascota,
   MascotaInput,
@@ -46,6 +47,44 @@ export class ApiService {
 
   mascota(id: number): Observable<Mascota> {
     return this.http.get<Mascota>(`${API_BASE_URL}/mascotas/${id}/`);
+  }
+
+  historias(): Observable<ResumenApi<HistoriaAdopcion>> {
+    return this.http
+      .get<HistoriaAdopcion[] | ResumenApi<HistoriaAdopcion>>(`${API_BASE_URL}/historias/`)
+      .pipe(map((respuesta) => this.normalizar(respuesta)));
+  }
+
+  misHistorias(): Observable<ResumenApi<HistoriaAdopcion>> {
+    return this.http
+      .get<HistoriaAdopcion[] | ResumenApi<HistoriaAdopcion>>(
+        `${API_BASE_URL}/historias/mis-historias/`,
+      )
+      .pipe(map((respuesta) => this.normalizar(respuesta)));
+  }
+
+  crearHistoria(datos: {
+    titulo: string;
+    nombre_mascota: string;
+    relato: string;
+    imagen?: File | null;
+  }): Observable<HistoriaAdopcion> {
+    const cuerpo = new FormData();
+    cuerpo.append('titulo', datos.titulo);
+    cuerpo.append('nombre_mascota', datos.nombre_mascota);
+    cuerpo.append('relato', datos.relato);
+    if (datos.imagen) {
+      cuerpo.append('imagen', datos.imagen, datos.imagen.name);
+    }
+    return this.http.post<HistoriaAdopcion>(`${API_BASE_URL}/historias/`, cuerpo);
+  }
+
+  aprobarHistoria(id: number): Observable<HistoriaAdopcion> {
+    return this.http.post<HistoriaAdopcion>(`${API_BASE_URL}/historias/${id}/aprobar/`, {});
+  }
+
+  rechazarHistoria(id: number): Observable<HistoriaAdopcion> {
+    return this.http.post<HistoriaAdopcion>(`${API_BASE_URL}/historias/${id}/rechazar/`, {});
   }
 
   crearMascota(datos: MascotaInput, imagen?: File | null): Observable<Mascota> {

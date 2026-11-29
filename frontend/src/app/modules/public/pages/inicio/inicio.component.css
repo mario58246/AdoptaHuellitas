@@ -650,6 +650,15 @@
   object-fit: cover;
 }
 
+.home-story-placeholder {
+  min-height: 290px;
+  display: grid;
+  place-items: center;
+  color: #167c6c;
+  background: #ddf6ec;
+  font-size: 42px;
+}
+
 .home-story-copy {
   padding: 22px 18px 22px 0;
   display: flex;
@@ -683,6 +692,13 @@
   margin: 0 0 12px;
   color: var(--home-dark);
   font: 700 18px/1.35 'Trebuchet MS', sans-serif;
+}
+
+.home-story-relato {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 
 .home-story-copy a {
@@ -876,7 +892,8 @@
     grid-template-columns: minmax(110px, 0.7fr) minmax(0, 1fr);
   }
 
-  .home-story-card > img {
+  .home-story-card > img,
+  .home-story-placeholder {
     min-height: 265px;
   }
 

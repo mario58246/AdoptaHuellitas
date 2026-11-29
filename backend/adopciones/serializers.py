@@ -8,6 +8,7 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from .imagenes import validar_url_imagen
 from .models import (
     EstadoAdopcion,
+    HistoriaAdopcion,
     HistorialMedico,
     MascotaRescatada,
     SeguimientoPostAdopcion,
@@ -167,6 +168,46 @@ class HistorialMedicoSerializer(serializers.ModelSerializer):
             "fecha_procedimiento",
             "veterinario_responsable",
         ]
+
+
+class HistoriaAdopcionSerializer(serializers.ModelSerializer):
+    imagen_display = serializers.SerializerMethodField()
+
+    class Meta:
+        model = HistoriaAdopcion
+        fields = [
+            "id",
+            "titulo",
+            "nombre_mascota",
+            "relato",
+            "imagen",
+            "imagen_display",
+            "estado",
+            "creado_en",
+            "fecha_publicacion",
+        ]
+        read_only_fields = [
+            "id",
+            "imagen_display",
+            "estado",
+            "creado_en",
+            "fecha_publicacion",
+        ]
+        extra_kwargs = {
+            "titulo": {"max_length": 100},
+            "nombre_mascota": {"max_length": 80},
+            "relato": {"min_length": 30, "max_length": 2000},
+        }
+
+    def validate_imagen(self, imagen):
+        if imagen and imagen.size > 5 * 1024 * 1024:
+            raise serializers.ValidationError(
+                "La imagen no puede superar los 5 MB."
+            )
+        return imagen
+
+    def get_imagen_display(self, obj):
+        return obj.imagen.url if obj.imagen else None
 
 
 class SolicitudAdopcionSerializer(serializers.ModelSerializer):

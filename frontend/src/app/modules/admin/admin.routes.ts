@@ -53,6 +53,14 @@ export const ADMIN_ROUTES: Routes = [
         title: 'Seguimiento · Adopta Huellitas',
       },
       {
+        path: 'historias',
+        loadComponent: () =>
+          import('./pages/historias/historias-admin.component').then(
+            (m) => m.HistoriasAdminComponent,
+          ),
+        title: 'Historias de adopción · Adopta Huellitas',
+      },
+      {
         path: 'historial',
         loadComponent: () =>
           import('./pages/historial/historial-admin.component').then(

@@ -1,9 +1,10 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ContactoRefugioComponent } from '../../components/contacto-refugio.component';
 
 @Component({
   selector: 'app-como-funciona',
-  imports: [RouterLink],
+  imports: [ContactoRefugioComponent, RouterLink],
   templateUrl: './como-funciona.component.html',
   styleUrl: './como-funciona.component.css',
 })

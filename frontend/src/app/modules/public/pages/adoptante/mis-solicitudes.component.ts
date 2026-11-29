@@ -74,7 +74,12 @@ import { RecogidaCardComponent } from '../../components/recogida-card.component'
                     </button>
                   }
                   @if (solicitud.estado_solicitud === 'Rechazada') {
-                    <a class="solicitud-link" routerLink="/adoptante/adopta">Volver a solicitar →</a>
+                    <a
+                      class="solicitud-link"
+                      [routerLink]="['/adoptante/adopta']"
+                      [queryParams]="{ mascota: solicitud.mascota }"
+                      >Volver a solicitar →</a
+                    >
                   }
                 </div>
               </div>

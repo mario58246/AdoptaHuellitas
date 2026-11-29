@@ -746,6 +746,18 @@ class GestionSolicitudesAdoptanteTests(TestCase):
         self.assertEqual(solicitud.correo_contacto, "nuevo@example.com")
         self.assertEqual(solicitud.caracteristicas_hogar, "Apartamento con terraza")
 
+        datos_completos = {
+            **self.datos,
+            "correo_contacto": "nuevo@example.com",
+            "telefono": "3119998877",
+            "caracteristicas_hogar": "Apartamento con terraza",
+            "motivo_adopcion": "Queremos darle un hogar definitivo.",
+        }
+        respuesta = self.client.patch(
+            f"/api/solicitudes/{solicitud.id}/", datos_completos, format="json"
+        )
+        self.assertEqual(respuesta.status_code, 200, respuesta.data)
+
         solicitud.estado_solicitud = SolicitudAdopcion.EstadoSolicitud.EN_REVISION
         solicitud.save(update_fields=["estado_solicitud"])
         respuesta = self.client.patch(

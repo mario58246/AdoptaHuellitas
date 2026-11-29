@@ -233,11 +233,13 @@ class SolicitudAdopcionSerializer(serializers.ModelSerializer):
     puede_eliminar_solicitud = serializers.BooleanField(read_only=True)
 
     def validate_mascota(self, mascota):
-        if self.instance and mascota != self.instance.mascota:
-            raise serializers.ValidationError(
-                "La mascota de una solicitud existente no se puede cambiar. "
-                "Elimina la solicitud y envía una nueva."
-            )
+        if self.instance:
+            if mascota != self.instance.mascota:
+                raise serializers.ValidationError(
+                    "La mascota de una solicitud existente no se puede cambiar. "
+                    "Elimina la solicitud y envía una nueva."
+                )
+            return mascota
         if (
             mascota.estado_adopcion != EstadoAdopcion.DISPONIBLE
             or mascota.archivada

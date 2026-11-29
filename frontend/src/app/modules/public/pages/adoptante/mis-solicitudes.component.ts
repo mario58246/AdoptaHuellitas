@@ -431,7 +431,15 @@ export class MisSolicitudesComponent implements OnInit {
       return 'No se pudo conectar con el servidor. Inténtalo nuevamente.';
     }
     const cuerpo = error.error as Record<string, unknown> | null;
-    const detalle = cuerpo && typeof cuerpo['detail'] === 'string' ? cuerpo['detail'] : '';
-    return detalle || 'No se pudo completar la acción. Inténtalo nuevamente.';
+    if (!cuerpo) {
+      return 'No se pudo completar la acción. Inténtalo nuevamente.';
+    }
+    if (typeof cuerpo['detail'] === 'string') {
+      return cuerpo['detail'];
+    }
+    const mensajes = Object.values(cuerpo)
+      .flatMap((valor) => (Array.isArray(valor) ? valor : [valor]))
+      .filter((valor): valor is string => typeof valor === 'string');
+    return mensajes.join(' ') || 'No se pudo completar la acción. Inténtalo nuevamente.';
   }
 }

@@ -1,14 +1,11 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { Solicitud } from '../../../core/models/api.models';
-import { ApiService } from '../../../core/services/api.service';
 import { ContactoRefugioComponent } from './contacto-refugio.component';
 
 /** Tarjeta reutilizable para resumen y Mis solicitudes una vez aprobada la adopción. */
 @Component({
   selector: 'app-recogida-card',
-  imports: [FormsModule, ContactoRefugioComponent],
+  imports: [ContactoRefugioComponent],
   template: `
     <article class="recogida-card">
       <div class="recogida-foto">
@@ -52,6 +49,10 @@ import { ContactoRefugioComponent } from './contacto-refugio.component';
             <dt>Microchip</dt>
             <dd>{{ solicitud.mascota_detalle.codigo_chip }}</dd>
           </div>
+          <div>
+            <dt>Ubicación</dt>
+            <dd>{{ solicitud.mascota_detalle.ubicacion || 'Por confirmar' }}</dd>
+          </div>
         </dl>
 
         @if (solicitud.mascota_detalle.historia) {
@@ -61,10 +62,10 @@ import { ContactoRefugioComponent } from './contacto-refugio.component';
         <div class="recogida-contacto">
           <app-contacto-refugio
             variant="portal"
-            etiquetaBoton="Contactarme con el refugio"
-            titulo="Contactarme con el refugio"
+            etiquetaBoton="Comunicarme con el refugio"
+            titulo="Comunicarme con el refugio"
             [descripcion]="
-              'Escríbenos por WhatsApp o correo si tienes dudas sobre la adopción de ' +
+              'Escríbenos por WhatsApp o correo para coordinar la recogida de ' +
               solicitud.mascota_nombre +
               '.'
             "
@@ -73,43 +74,15 @@ import { ContactoRefugioComponent } from './contacto-refugio.component';
           />
         </div>
 
-        @if (solicitud.recogida_coordinada) {
-          <p class="recogida-gracias" role="status">
-            ¡Gracias por apoyar las adopciones! El refugio te contactará para coordinar
-            la recogida de {{ solicitud.mascota_nombre }}.
+        @if (solicitud.recogida_realizada) {
+          <p class="recogida-gracias recogida-final" role="status">
+            {{ solicitud.mascota_nombre }} ya fue recogida del refugio. ¡Comienza una nueva etapa juntos! 🐾
           </p>
-          <p class="recogida-fecha">
-            Aviso enviado el {{ formatearFecha(solicitud.recogida_contactada_en!) }}
-          </p>
-          @if (solicitud.recogida_mensaje) {
-            <p class="recogida-mensaje"><strong>Tu mensaje:</strong> {{ solicitud.recogida_mensaje }}</p>
-          }
         } @else {
-          @if (!formularioAbierto()) {
-            <button class="public-button" type="button" (click)="abrirFormulario()">
-              Coordinar recogida con el refugio →
-            </button>
-          } @else {
-            <label class="recogida-mensaje-campo">
-              Cuéntanos cuándo puedes ir (opcional)
-              <textarea
-                name="mensajeRecogida"
-                [(ngModel)]="mensaje"
-                maxlength="1000"
-                rows="3"
-                placeholder="Por ejemplo: puedo ir el sábado por la mañana."
-              ></textarea>
-            </label>
-            @if (error()) {
-              <p class="recogida-error" role="alert">{{ error() }}</p>
-            }
-            <div class="recogida-acciones">
-              <button class="public-button" type="button" [disabled]="enviando()" (click)="enviar()">
-                {{ enviando() ? 'Enviando…' : 'Enviar aviso al refugio' }}
-              </button>
-              <button class="recogida-cancelar" type="button" (click)="cancelar()">Cancelar</button>
-            </div>
-          }
+          <p class="recogida-gracias" role="status">
+            Comunícate con el refugio por WhatsApp o correo para coordinar la recogida
+            de {{ solicitud.mascota_nombre }}.
+          </p>
         }
       </div>
     </article>
@@ -206,54 +179,10 @@ import { ContactoRefugioComponent } from './contacto-refugio.component';
         line-height: 1.5;
       }
 
-      .recogida-fecha,
-      .recogida-mensaje {
-        margin: 6px 0 0;
-        color: var(--public-muted);
-        font-size: 12px;
-      }
-
-      .recogida-mensaje-campo {
-        display: grid;
-        gap: 6px;
-        margin-bottom: 10px;
-        color: var(--public-ink);
-        font-size: 12px;
-        font-weight: 700;
-      }
-
-      .recogida-mensaje-campo textarea {
-        width: 100%;
-        padding: 9px 11px;
-        border: 1px solid var(--public-orange-line);
-        border-radius: 9px;
-        background: #fff;
-        color: var(--public-ink);
-        font: inherit;
-        font-size: 13px;
-        resize: vertical;
-      }
-
-      .recogida-acciones {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-      }
-
-      .recogida-cancelar {
-        border: 0;
-        background: transparent;
-        color: var(--public-muted);
-        font-size: 12px;
-        font-weight: 700;
-        text-decoration: underline;
-        cursor: pointer;
-      }
-
-      .recogida-error {
-        margin: 0 0 10px;
-        color: #a02a35;
-        font-size: 12px;
+      .recogida-final {
+        border-left-color: #6d28d9;
+        background: #f3efff;
+        color: #5b21b6;
       }
 
       @media (max-width: 700px) {
@@ -274,14 +203,8 @@ import { ContactoRefugioComponent } from './contacto-refugio.component';
 })
 export class RecogidaCardComponent {
   @Input({ required: true }) solicitud!: Solicitud;
+  // Se conserva el evento para no romper las páginas que escuchan el componente.
   @Output() coordinada = new EventEmitter<Solicitud>();
-
-  private readonly api = inject(ApiService);
-
-  readonly enviando = signal(false);
-  readonly error = signal('');
-  readonly formularioAbierto = signal(false);
-  mensaje = '';
 
   get foto(): string | null {
     return this.solicitud.mascota_detalle?.imagen_display ?? null;
@@ -290,36 +213,6 @@ export class RecogidaCardComponent {
   // Angular no admite la ñ en las expresiones de las plantillas.
   tamano(): string {
     return this.solicitud.mascota_detalle?.tamaño ?? 'Por confirmar';
-  }
-
-  abrirFormulario(): void {
-    this.formularioAbierto.set(true);
-    this.error.set('');
-  }
-
-  cancelar(): void {
-    this.formularioAbierto.set(false);
-    this.mensaje = '';
-    this.error.set('');
-  }
-
-  enviar(): void {
-    if (this.enviando()) {
-      return;
-    }
-    this.enviando.set(true);
-    this.error.set('');
-    this.api.coordinarRecogida(this.solicitud.id, this.mensaje.trim()).subscribe({
-      next: (actualizada) => {
-        this.enviando.set(false);
-        this.formularioAbierto.set(false);
-        this.coordinada.emit(actualizada);
-      },
-      error: (error: HttpErrorResponse) => {
-        this.enviando.set(false);
-        this.error.set(this.mensajeApi(error));
-      },
-    });
   }
 
   formatearEdad(meses: number): string {
@@ -332,18 +225,5 @@ export class RecogidaCardComponent {
     const anios = Math.floor(meses / 12);
     const restante = meses % 12;
     return `${anios} ${anios === 1 ? 'año' : 'años'}${restante ? ` y ${restante} meses` : ''}`;
-  }
-
-  formatearFecha(fecha: string): string {
-    return new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium' }).format(new Date(fecha));
-  }
-
-  private mensajeApi(error: HttpErrorResponse): string {
-    if (error.status === 0) {
-      return 'No se pudo conectar con el servidor. Inténtalo nuevamente.';
-    }
-    const cuerpo = error.error as Record<string, unknown> | null;
-    const detalle = cuerpo && typeof cuerpo['detail'] === 'string' ? cuerpo['detail'] : '';
-    return detalle || 'No se pudo avisar al refugio. Inténtalo nuevamente.';
   }
 }

@@ -36,6 +36,7 @@ export interface Mascota {
   estado_adopcion: EstadoAdopcion;
   codigo_chip: string;
   fecha_ingreso: string;
+  ubicacion: string;
   historia: string;
   imagen: string | null;
   imagen_url: string;
@@ -59,6 +60,7 @@ export type MascotaInput = Pick<
       | 'nivel_actividad'
       | 'estado_adopcion'
       | 'fecha_ingreso'
+      | 'ubicacion'
       | 'historia'
       | 'imagen_url'
       | 'archivada'
@@ -87,7 +89,10 @@ export interface Solicitud {
   observaciones_admin: string;
   recogida_contactada_en: string | null;
   recogida_mensaje: string;
+  recogida_realizada_en: string | null;
   recogida_coordinada: boolean;
+  recogida_realizada: boolean;
+  puede_marcar_recogida: boolean;
   puede_coordinar_recogida: boolean;
   puede_editar_solicitud: boolean;
   puede_eliminar_solicitud: boolean;

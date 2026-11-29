@@ -69,8 +69,9 @@ class MascotaViewSet(viewsets.ModelViewSet):
         "nivel_actividad",
         "estado_adopcion",
         "archivada",
+        "ubicacion",
     ]
-    search_fields = ["nombre", "codigo_chip", "historia"]
+    search_fields = ["nombre", "codigo_chip", "historia", "ubicacion"]
     ordering_fields = ["fecha_ingreso", "edad_aproximada_meses", "nombre"]
 
     def get_queryset(self):
@@ -234,7 +235,7 @@ class SolicitudAdopcionViewSet(viewsets.ModelViewSet):
         return queryset.filter(adoptante=user)
 
     def get_permissions(self):
-        if self.action in {"aprobar", "rechazar"}:
+        if self.action in {"aprobar", "rechazar", "marcar_recogida"}:
             return [IsAdminUser()]
         return [IsAuthenticated()]
 
@@ -300,6 +301,24 @@ class SolicitudAdopcionViewSet(viewsets.ModelViewSet):
         solicitud.save(
             update_fields=["recogida_contactada_en", "recogida_mensaje"]
         )
+        return Response(self.get_serializer(solicitud).data)
+
+    @action(
+        detail=True,
+        methods=["post"],
+        permission_classes=[IsAdminUser],
+        url_path="marcar-recogida",
+    )
+    def marcar_recogida(self, request, pk=None):
+        """El refugio confirma que la mascota ya fue entregada al adoptante."""
+        solicitud = self.get_object()
+        if not solicitud.puede_marcar_recogida:
+            raise ValidationError(
+                "Solo se puede marcar la recogida de una adopción aprobada "
+                "que todavía no haya sido entregada."
+            )
+        solicitud.recogida_realizada_en = timezone.now()
+        solicitud.save(update_fields=["recogida_realizada_en"])
         return Response(self.get_serializer(solicitud).data)
 
 

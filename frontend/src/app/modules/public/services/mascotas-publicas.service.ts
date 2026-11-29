@@ -11,6 +11,7 @@ export interface MascotaPublica {
   tamano: string;
   sexo: string;
   actividad: string;
+  ubicacion: string;
   historia: string;
   imagen: string;
   imagenAlternativa: string;
@@ -47,6 +48,7 @@ export class MascotasPublicasService {
       tamano: mascota.tamaño,
       sexo: mascota.sexo,
       actividad: mascota.nivel_actividad,
+      ubicacion: mascota.ubicacion || 'Ubicación por confirmar',
       historia: mascota.historia || 'Conoce más sobre esta mascota escribiéndonos.',
       imagen: mascota.imagen_display || imagenAlternativa,
       imagenAlternativa,

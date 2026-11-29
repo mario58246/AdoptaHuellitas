@@ -82,6 +82,7 @@
                   <span aria-hidden="true">♡</span>
                 </div>
                 <p>{{ mascota.especie }} <span aria-hidden="true">·</span> {{ mascota.edad }} <span aria-hidden="true">·</span> {{ mascota.tamano }}</p>
+                <p class="home-pet-location" aria-label="Ubicación de la mascota">{{ mascota.ubicacion }}</p>
                 <a [routerLink]="['/catalogo']">Conocer a {{ mascota.nombre }} <span aria-hidden="true">→</span></a>
               </div>
             </article>

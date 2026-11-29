@@ -210,6 +210,14 @@ export class ApiService {
     );
   }
 
+  /** El refugio confirma que la mascota ya fue entregada. */
+  marcarRecogida(id: number): Observable<Solicitud> {
+    return this.http.post<Solicitud>(
+      `${API_BASE_URL}/solicitudes/${id}/marcar-recogida/`,
+      {},
+    );
+  }
+
   seguimientos(solicitud?: number): Observable<ResumenApi<Seguimiento>> {
     let params = new HttpParams();
     if (solicitud) {

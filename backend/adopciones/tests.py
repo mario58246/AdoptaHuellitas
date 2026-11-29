@@ -13,6 +13,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from .imagenes import validar_url_imagen
+from .management.commands.cargar_mascotas_demo import MASCOTAS_DEMO
 from .models import (
     EstadoAdopcion,
     HistoriaAdopcion,
@@ -129,10 +130,16 @@ class MascotasDemoCommandTests(TestCase):
         call_command("cargar_mascotas_demo", stdout=salida)
         call_command("cargar_mascotas_demo", stdout=salida)
 
-        self.assertEqual(MascotaRescatada.objects.count(), 5)
+        self.assertEqual(MascotaRescatada.objects.count(), len(MASCOTAS_DEMO))
+        self.assertEqual(len(MASCOTAS_DEMO), 15)
         self.assertEqual(
             MascotaRescatada.objects.filter(estado_adopcion="Disponible").count(),
-            5,
+            len(MASCOTAS_DEMO),
+        )
+        self.assertEqual(
+            MascotaRescatada.objects.filter(ubicacion="").count(),
+            0,
+            "Cada mascota demo debe incluir su ubicación.",
         )
 
     @patch(
@@ -150,7 +157,7 @@ class MascotasDemoCommandTests(TestCase):
         self.assertTrue(usuario.check_password("clave-demo-temporal"))
         self.assertFalse(usuario.is_staff)
         self.assertIn("Contraseña temporal: clave-demo-temporal", salida.getvalue())
-        self.assertEqual(MascotaRescatada.objects.count(), 6)
+        self.assertEqual(MascotaRescatada.objects.count(), len(MASCOTAS_DEMO) + 1)
         self.assertEqual(HistoriaAdopcion.objects.filter(autor=usuario).count(), 3)
         self.assertEqual(HistorialMedico.objects.count(), 3)
 
@@ -554,6 +561,7 @@ class RecogidaEdicionHistoriaTests(TestCase):
             tamaño="Mediano",
             sexo="Hembra",
             codigo_chip="981000777777777",
+            ubicacion="Refugio · Zona norte",
             historia="Le encanta caminar por la tarde.",
         )
         self.solicitud = SolicitudAdopcion.objects.create(
@@ -573,8 +581,11 @@ class RecogidaEdicionHistoriaTests(TestCase):
         datos = respuesta.data[0]
         self.assertEqual(datos["mascota_detalle"]["nombre"], "Lía")
         self.assertEqual(datos["mascota_detalle"]["sexo"], "Hembra")
+        self.assertEqual(datos["mascota_detalle"]["ubicacion"], "Refugio · Zona norte")
         self.assertTrue(datos["puede_coordinar_recogida"])
+        self.assertTrue(datos["puede_marcar_recogida"])
         self.assertFalse(datos["recogida_coordinada"])
+        self.assertFalse(datos["recogida_realizada"])
 
         respuesta = self.client.post(
             f"/api/solicitudes/{self.solicitud.id}/coordinar-recogida/",
@@ -613,6 +624,48 @@ class RecogidaEdicionHistoriaTests(TestCase):
             format="json",
         )
         self.assertIn(respuesta.status_code, (403, 404))
+
+    def test_admin_marca_recogida_y_el_adoptante_deja_de_ver_la_coordinacion(self):
+        administrador = get_user_model().objects.create_superuser(
+            username="refugio-recogida",
+            email="refugio-recogida@example.com",
+            password="clave-segura-123",
+        )
+        self.client.force_authenticate(administrador)
+        respuesta = self.client.post(
+            f"/api/solicitudes/{self.solicitud.id}/marcar-recogida/",
+            {},
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 200, respuesta.data)
+        self.assertTrue(respuesta.data["recogida_realizada"])
+        self.assertIsNotNone(respuesta.data["recogida_realizada_en"])
+        self.assertFalse(respuesta.data["puede_marcar_recogida"])
+        self.assertFalse(respuesta.data["puede_coordinar_recogida"])
+
+        self.client.force_authenticate(self.usuario)
+        datos = self.client.get("/api/solicitudes/").data[0]
+        self.assertTrue(datos["recogida_realizada"])
+        self.assertFalse(datos["puede_coordinar_recogida"])
+
+    def test_solo_admin_puede_marcar_recogida_y_no_se_repite(self):
+        self.client.force_authenticate(self.usuario)
+        respuesta = self.client.post(
+            f"/api/solicitudes/{self.solicitud.id}/marcar-recogida/",
+            {},
+            format="json",
+        )
+        self.assertIn(respuesta.status_code, (403, 404))
+
+        administrador = get_user_model().objects.create_superuser(
+            username="refugio-unico",
+            email="refugio-unico@example.com",
+            password="clave-segura-123",
+        )
+        self.client.force_authenticate(administrador)
+        url = f"/api/solicitudes/{self.solicitud.id}/marcar-recogida/"
+        self.assertEqual(self.client.post(url, {}, format="json").status_code, 200)
+        self.assertEqual(self.client.post(url, {}, format="json").status_code, 400)
 
     def test_autor_edita_historia_publicada_y_vuelve_a_revision(self):
         historia = HistoriaAdopcion.objects.create(

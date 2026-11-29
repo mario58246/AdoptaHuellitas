@@ -40,6 +40,7 @@ function crearMascota(id: number, especie: Mascota['especie']): Mascota {
     estado_adopcion: 'Disponible',
     codigo_chip: `99999999999990${id}`,
     fecha_ingreso: '2026-01-01',
+    ubicacion: '',
     historia: '',
     imagen: null,
     imagen_url: '',

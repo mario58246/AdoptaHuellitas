@@ -76,6 +76,12 @@ class MascotaRescatada(models.Model):
         help_text="ISO 11784/11785: 15 dígitos, por ejemplo 981000123456789.",
     )
     fecha_ingreso = models.DateField(default=timezone.localdate)
+    ubicacion = models.CharField(
+        max_length=120,
+        blank=True,
+        default="",
+        help_text="Lugar del refugio o sector donde se encuentra la mascota.",
+    )
     historia = models.TextField(blank=True)
     imagen = models.ImageField(upload_to="mascotas/", blank=True, null=True)
     imagen_url = models.URLField(blank=True)
@@ -221,6 +227,7 @@ class SolicitudAdopcion(models.Model):
     observaciones_admin = models.TextField(blank=True)
     recogida_contactada_en = models.DateTimeField(null=True, blank=True)
     recogida_mensaje = models.TextField(blank=True)
+    recogida_realizada_en = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         verbose_name = "Solicitud de adopción"
@@ -233,6 +240,10 @@ class SolicitudAdopcion(models.Model):
     @property
     def recogida_coordinada(self):
         return self.recogida_contactada_en is not None
+
+    @property
+    def recogida_realizada(self):
+        return self.recogida_realizada_en is not None
 
     @property
     def puede_editar_solicitud(self):
@@ -250,6 +261,15 @@ class SolicitudAdopcion(models.Model):
         return (
             self.estado_solicitud == self.EstadoSolicitud.APROBADA
             and not self.recogida_coordinada
+            and not self.recogida_realizada
+        )
+
+    @property
+    def puede_marcar_recogida(self):
+        """El refugio marca la entrega cuando la mascota ya salió del refugio."""
+        return (
+            self.estado_solicitud == self.EstadoSolicitud.APROBADA
+            and not self.recogida_realizada
         )
 
 

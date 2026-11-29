@@ -21,6 +21,7 @@ interface FormularioMascota {
   estado_adopcion: EstadoAdopcion;
   codigo_chip: string;
   fecha_ingreso: string;
+  ubicacion: string;
   historia: string;
   imagen_url: string;
   archivada: boolean;
@@ -64,7 +65,7 @@ interface FormularioMascota {
     <div class="adm-table-wrap">
       <table class="adm-table">
         <thead>
-          <tr><th>Foto</th><th>Nombre</th><th>Chip</th><th>Especie</th><th>Edad</th><th>Estado</th><th>Ingreso</th><th>Acciones</th></tr>
+          <tr><th>Foto</th><th>Nombre</th><th>Chip</th><th>Especie</th><th>Edad</th><th>Ubicación</th><th>Estado</th><th>Ingreso</th><th>Acciones</th></tr>
         </thead>
         <tbody>
           @for (m of visibles; track m.id) {
@@ -80,6 +81,7 @@ interface FormularioMascota {
               <td><code>{{ m.codigo_chip }}</code></td>
               <td>{{ m.especie }}</td>
               <td>{{ m.edad_aproximada_meses }} mes(es)</td>
+              <td>{{ m.ubicacion || 'Sin ubicación' }}</td>
               <td><span class="adm-badge" [class]="colorEstado(m.estado_adopcion)">{{ m.estado_adopcion }}</span></td>
               <td>{{ m.fecha_ingreso | date:'dd/MM/yy' }}</td>
               <td>
@@ -91,7 +93,7 @@ interface FormularioMascota {
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="8" class="adm-vacio">No hay mascotas que coincidan con los filtros.</td></tr>
+            <tr><td colspan="9" class="adm-vacio">No hay mascotas que coincidan con los filtros.</td></tr>
           }
         </tbody>
       </table>
@@ -156,6 +158,11 @@ interface FormularioMascota {
             <div class="adm-field">
               <label for="ingreso">Fecha de ingreso</label>
               <input id="ingreso" name="ingreso" class="adm-input" type="date" [(ngModel)]="formulario.fecha_ingreso" />
+            </div>
+            <div class="adm-field">
+              <label for="ubicacion">Ubicación en el refugio</label>
+              <input id="ubicacion" name="ubicacion" class="adm-input" maxlength="120"
+                placeholder="Ej.: Refugio · Zona norte" [(ngModel)]="formulario.ubicacion" />
             </div>
             <div class="adm-field completo">
               <label for="url">URL directa de la imagen (.jpg, .png, .webp…)</label>
@@ -265,7 +272,8 @@ export class MascotasAdminComponent implements OnInit {
       const coincideTexto =
         !q ||
         m.nombre.toLocaleLowerCase('es').includes(q) ||
-        m.codigo_chip.toLocaleLowerCase('es').includes(q);
+        m.codigo_chip.toLocaleLowerCase('es').includes(q) ||
+        (m.ubicacion || '').toLocaleLowerCase('es').includes(q);
       const coincideEspecie = !this.filtroEspecie || m.especie === this.filtroEspecie;
       const coincideEstado = !this.filtroEstado || m.estado_adopcion === this.filtroEstado;
       return coincideTexto && coincideEspecie && coincideEstado;
@@ -293,6 +301,7 @@ export class MascotasAdminComponent implements OnInit {
       estado_adopcion: m.estado_adopcion,
       codigo_chip: m.codigo_chip,
       fecha_ingreso: m.fecha_ingreso || '',
+      ubicacion: m.ubicacion || '',
       historia: m.historia || '',
       imagen_url: m.imagen_url || '',
       archivada: m.archivada,
@@ -453,6 +462,7 @@ export class MascotasAdminComponent implements OnInit {
       estado_adopcion: 'Disponible',
       codigo_chip: '',
       fecha_ingreso: new Date().toISOString().slice(0, 10),
+      ubicacion: '',
       historia: '',
       imagen_url: '',
       archivada: false,

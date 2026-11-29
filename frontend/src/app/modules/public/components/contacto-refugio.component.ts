@@ -38,19 +38,36 @@ let siguienteIdContacto = 0;
         <p>{{ descripcion }}</p>
         @if (whatsapp) {
           <a [href]="whatsapp" target="_blank" rel="noopener">
-            <span aria-hidden="true">💬</span>
+            <span class="portal-contact-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20.3 11.7a8.1 8.1 0 0 1-11.9 7.1L4 20l1.3-4.2a8.1 8.1 0 1 1 15-4.1Z" />
+                <path d="M9 8.4c.2-.4.5-.5.8-.5h.5c.2 0 .4.1.5.4l.7 1.6c.1.3.1.5-.1.8l-.4.5c-.2.2-.2.5 0 .7.5.8 1.1 1.5 1.9 2 .2.2.5.1.7-.1l.5-.6c.2-.2.4-.2.7-.1l1.4.8c.3.2.4.4.4.7 0 .9-.7 1.7-1.6 1.8-1.3.1-2.9-.5-4.3-1.9-1.4-1.5-2.1-3.2-2-4.5.1-.9.8-1.6 1.7-1.8Z" />
+              </svg>
+            </span>
             <span><small>WhatsApp</small>{{ telefonoVisible }}</span>
           </a>
         }
         @if (telefonoDirecto) {
           <a [href]="telefonoDirecto">
-            <span aria-hidden="true">☎</span>
+            <span class="portal-contact-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6.6 3.5h2.2l1.2 3.4-1.6 1.2a12 12 0 0 0 5.5 5.5l1.2-1.6 3.4 1.2v2.2a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z" />
+              </svg>
+            </span>
             <span><small>Teléfono</small>{{ telefonoVisible }}</span>
           </a>
         }
         @if (correo) {
           <a [href]="correoHref">
-            <span aria-hidden="true">✉</span>
+            <span class="portal-contact-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="5.5" width="18" height="13" rx="2.5" />
+                <path d="m4 7 8 6 8-6" />
+              </svg>
+            </span>
             <span><small>Correo electrónico</small>{{ correoVisible }}</span>
           </a>
         }
@@ -155,14 +172,21 @@ let siguienteIdContacto = 0;
       }
 
       .portal-contact-content > a > span:first-child {
-        width: 36px;
-        height: 36px;
+        width: 38px;
+        height: 38px;
+        flex: 0 0 38px;
         display: grid;
         place-items: center;
-        border-radius: 10px;
-        color: var(--public-green);
-        background: #e1f4e9;
-        font-size: 17px;
+        border: 1px solid rgb(18 140 91 / 18%);
+        border-radius: 11px;
+        color: #128c5b;
+        background: rgb(18 140 91 / 10%);
+      }
+
+      .portal-contact-icon svg {
+        width: 23px;
+        height: 23px;
+        display: block;
       }
 
       .portal-contact-content > a small {

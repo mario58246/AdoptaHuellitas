@@ -44,7 +44,7 @@ import {
               />
               <div class="portal-pet-card-body">
                 <h2>{{ mascota.nombre }}</h2>
-                <p>{{ mascota.especie }} · {{ mascota.edad }} · {{ mascota.tamano }}</p>
+                <p>{{ mascota.especie }} · {{ mascota.edad }} · {{ mascota.tamano }} · {{ mascota.ubicacion }}</p>
                 <p>{{ mascota.historia }}</p>
                 <button class="public-button" type="button" (click)="seleccionar(mascota)">
                   Quiero adoptar

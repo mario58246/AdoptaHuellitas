@@ -139,6 +139,7 @@ class MascotaRescatadaSerializer(serializers.ModelSerializer):
             "estado_adopcion",
             "codigo_chip",
             "fecha_ingreso",
+            "ubicacion",
             "historia",
             "imagen",
             "imagen_url",
@@ -253,6 +254,8 @@ class SolicitudAdopcionSerializer(serializers.ModelSerializer):
     mascota_nombre = serializers.CharField(source="mascota.nombre", read_only=True)
     mascota_detalle = MascotaRescatadaSerializer(source="mascota", read_only=True)
     recogida_coordinada = serializers.BooleanField(read_only=True)
+    recogida_realizada = serializers.BooleanField(read_only=True)
+    puede_marcar_recogida = serializers.BooleanField(read_only=True)
     puede_coordinar_recogida = serializers.BooleanField(read_only=True)
     puede_editar_solicitud = serializers.BooleanField(read_only=True)
     puede_eliminar_solicitud = serializers.BooleanField(read_only=True)
@@ -340,7 +343,10 @@ class SolicitudAdopcionSerializer(serializers.ModelSerializer):
             "observaciones_admin",
             "recogida_contactada_en",
             "recogida_mensaje",
+            "recogida_realizada_en",
             "recogida_coordinada",
+            "recogida_realizada",
+            "puede_marcar_recogida",
             "puede_coordinar_recogida",
             "puede_editar_solicitud",
             "puede_eliminar_solicitud",
@@ -363,7 +369,10 @@ class SolicitudAdopcionSerializer(serializers.ModelSerializer):
             "observaciones_admin",
             "recogida_contactada_en",
             "recogida_mensaje",
+            "recogida_realizada_en",
             "recogida_coordinada",
+            "recogida_realizada",
+            "puede_marcar_recogida",
             "puede_coordinar_recogida",
             "puede_editar_solicitud",
             "puede_eliminar_solicitud",

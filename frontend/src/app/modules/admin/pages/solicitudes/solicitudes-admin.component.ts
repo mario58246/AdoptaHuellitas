@@ -48,6 +48,12 @@ import { adminConfirmStyles, adminStyles } from '../../admin.styles';
                     <button class="adm-btn primary small" type="button" (click)="resolver(s, true)">Aprobar</button>
                     <button class="adm-btn danger small" type="button" (click)="resolver(s, false)">Rechazar</button>
                   }
+                  @if (s.estado_solicitud === 'Aprobada' && s.puede_marcar_recogida) {
+                    <button class="adm-btn recogido small" type="button"
+                      [disabled]="marcandoId === s.id" (click)="marcarRecogida(s)">
+                      {{ s.mascota_nombre }} ya fue recogida del refugio
+                    </button>
+                  }
                 </div>
               </td>
             </tr>
@@ -84,6 +90,15 @@ import { adminConfirmStyles, adminStyles } from '../../admin.styles';
                         <p style="font-size:12px; margin:4px 0">
                           Aviso recibido el {{ s.recogida_contactada_en! | date:'dd/MM/yy HH:mm' }}.
                           @if (s.recogida_mensaje) { {{ s.recogida_mensaje }} }
+                        </p>
+                      </div>
+                    }
+                    @if (s.recogida_realizada) {
+                      <div class="completo adm-recogida-final">
+                        <strong style="font-size:11px; color:#667975">ENTREGA CONFIRMADA POR EL REFUGIO</strong>
+                        <p style="font-size:12px; margin:4px 0">
+                          {{ s.mascota_nombre }} fue recogida el {{ s.recogida_realizada_en! | date:'dd/MM/yy HH:mm' }}.
+                          El adoptante ya no ve el aviso para coordinar la recogida.
                         </p>
                       </div>
                     }
@@ -147,6 +162,23 @@ import { adminConfirmStyles, adminStyles } from '../../admin.styles';
         background: #fff7ed;
       }
 
+      .adm-btn.recogido {
+        border-color: #c4b5fd;
+        color: #fff;
+        background: #6d28d9;
+      }
+
+      .adm-btn.recogido:hover:not(:disabled) {
+        background: #5b21b6;
+      }
+
+      .adm-recogida-final {
+        padding: 10px 12px;
+        border-left: 3px solid #6d28d9;
+        border-radius: 8px;
+        background: #f3efff;
+      }
+
       .adm-contacto {
         padding: 10px 12px;
         border-left: 3px solid var(--public-green, #2f6b55);
@@ -182,6 +214,7 @@ export class SolicitudesAdminComponent implements OnInit {
   filtro = '';
   seleccionada: number | null = null;
   pendiente: { solicitud: Solicitud; aprobar: boolean } | null = null;
+  marcandoId: number | null = null;
   error = '';
   mensaje = '';
 
@@ -243,6 +276,24 @@ export class SolicitudesAdminComponent implements OnInit {
       },
       error: () => {
         this.error = 'No se pudo actualizar la solicitud.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  marcarRecogida(s: Solicitud): void {
+    this.marcandoId = s.id;
+    this.error = '';
+    this.api.marcarRecogida(s.id).subscribe({
+      next: () => {
+        this.marcandoId = null;
+        this.mensaje = `${s.mascota_nombre} ya fue recogida del refugio.`;
+        this.cargar();
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.marcandoId = null;
+        this.error = 'No se pudo confirmar la recogida. Inténtalo nuevamente.';
         this.cdr.markForCheck();
       },
     });

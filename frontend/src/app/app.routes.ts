@@ -125,7 +125,14 @@ export const routes: Routes = [
           ).then((module) => module.MisHistoriasAdoptanteComponent),
         title: 'Mis historias · Mi espacio · Adopta Huellitas',
       },
-      { path: 'cuenta', pathMatch: 'full', redirectTo: 'inicio' },
+      {
+        path: 'cuenta',
+        loadComponent: () =>
+          import('./modules/public/pages/cuenta/cuenta-adoptante.component').then(
+            (module) => module.CuentaAdoptanteComponent,
+          ),
+        title: 'Mi cuenta · Mi espacio · Adopta Huellitas',
+      },
     ],
   },
   {

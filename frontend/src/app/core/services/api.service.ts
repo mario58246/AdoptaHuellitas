@@ -13,8 +13,10 @@ import {
   SolicitudInput,
 } from '../models/api.models';
 
-/** Cambiar esta URL por la de Render cuando se despliegue el backend. */
-export const API_BASE_URL = 'http://127.0.0.1:8000/api';
+/** La URL se puede reemplazar en `public/env.js` al desplegar, sin recompilar. */
+export const API_BASE_URL =
+  (window as Window & { __API_BASE_URL__?: string }).__API_BASE_URL__ ||
+  'http://127.0.0.1:8000/api';
 
 export type FiltrosMascota = {
   especie?: string;

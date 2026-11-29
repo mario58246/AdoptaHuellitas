@@ -172,11 +172,13 @@ class HistorialMedicoSerializer(serializers.ModelSerializer):
 
 class HistoriaAdopcionSerializer(serializers.ModelSerializer):
     imagen_display = serializers.SerializerMethodField()
+    autor_username = serializers.CharField(source="autor.username", read_only=True)
 
     class Meta:
         model = HistoriaAdopcion
         fields = [
             "id",
+            "autor_username",
             "titulo",
             "nombre_mascota",
             "relato",
@@ -188,6 +190,7 @@ class HistoriaAdopcionSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = [
             "id",
+            "autor_username",
             "imagen_display",
             "estado",
             "creado_en",

@@ -13,8 +13,10 @@ import {
   SolicitudInput,
 } from '../models/api.models';
 
-/** Cambiar esta URL por la de Render cuando se despliegue el backend. */
-export const API_BASE_URL = 'http://127.0.0.1:8000/api';
+/** La URL se puede reemplazar en `public/env.js` al desplegar, sin recompilar. */
+export const API_BASE_URL =
+  (window as Window & { __API_BASE_URL__?: string }).__API_BASE_URL__ ||
+  'http://127.0.0.1:8000/api';
 
 export type FiltrosMascota = {
   especie?: string;
@@ -55,6 +57,15 @@ export class ApiService {
       .pipe(map((respuesta) => this.normalizar(respuesta)));
   }
 
+  /** Bandeja privada del refugio: incluye pendientes, retiradas y rechazadas. */
+  bandejaHistorias(): Observable<ResumenApi<HistoriaAdopcion>> {
+    return this.http
+      .get<HistoriaAdopcion[] | ResumenApi<HistoriaAdopcion>>(
+        `${API_BASE_URL}/historias/bandeja/`,
+      )
+      .pipe(map((respuesta) => this.normalizar(respuesta)));
+  }
+
   misHistorias(): Observable<ResumenApi<HistoriaAdopcion>> {
     return this.http
       .get<HistoriaAdopcion[] | ResumenApi<HistoriaAdopcion>>(
@@ -85,6 +96,21 @@ export class ApiService {
 
   rechazarHistoria(id: number): Observable<HistoriaAdopcion> {
     return this.http.post<HistoriaAdopcion>(`${API_BASE_URL}/historias/${id}/rechazar/`, {});
+  }
+
+  retirarHistoria(id: number): Observable<HistoriaAdopcion> {
+    return this.http.post<HistoriaAdopcion>(`${API_BASE_URL}/historias/${id}/retirar/`, {});
+  }
+
+  republicarHistoria(id: number): Observable<HistoriaAdopcion> {
+    return this.http.post<HistoriaAdopcion>(`${API_BASE_URL}/historias/${id}/republicar/`, {});
+  }
+
+  eliminarHistoria(id: number): Observable<{ eliminada: boolean; titulo: string }> {
+    return this.http.post<{ eliminada: boolean; titulo: string }>(
+      `${API_BASE_URL}/historias/${id}/eliminar/`,
+      {},
+    );
   }
 
   crearMascota(datos: MascotaInput, imagen?: File | null): Observable<Mascota> {

@@ -165,7 +165,7 @@
             @if (historia.imagen) {
               <img
                 [src]="historia.imagen"
-                [alt]="historia.esMuestra ? 'Historia ilustrativa de ' + historia.nombre : 'Foto de ' + historia.nombre"
+                [alt]="'Foto de ' + historia.nombre"
                 loading="lazy"
               />
             } @else {
@@ -175,16 +175,14 @@
               <span class="home-story-tag">{{ historia.etiqueta }}</span>
               <p>{{ historia.mascota }}</p>
               <h3>{{ historia.cita }}</h3>
-              @if (!historia.esMuestra) {
-                <p class="home-story-relato">{{ historia.relato }}</p>
-              }
+              <p class="home-story-relato">{{ historia.relato }}</p>
               <a routerLink="/historias">Leer la historia <span aria-hidden="true">→</span></a>
             </div>
           </article>
         }
       </div>
       <p class="home-story-disclaimer">
-        Las historias reales se muestran después de la aprobación del refugio. Las tarjetas ilustrativas completan el espacio cuando hay menos de dos historias publicadas.
+        Esta sección muestra las historias aprobadas por el refugio y también aparecen en el muro completo.
       </p>
       @if (errorHistorias()) {
         <p class="home-story-disclaimer" role="status">{{ errorHistorias() }}</p>

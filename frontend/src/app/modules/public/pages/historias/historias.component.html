@@ -4,7 +4,7 @@
       <p class="public-eyebrow">CADA ADOPCIÓN ABRE UN CAPÍTULO</p>
       <h1 class="public-heading">Historias que nos recuerdan por qué</h1>
       <p class="public-lead">
-        Un encuentro puede cambiar dos vidas. Conoce los nuevos comienzos que queremos acompañar.
+        Un encuentro puede cambiar dos vidas. Conoce los nuevos comienzos que el refugio ha aprobado y comparte.
       </p>
     </div>
   </section>
@@ -35,111 +35,27 @@
             <p class="story-pet">Una historia de {{ historia.nombre_mascota }}</p>
             <h2>{{ historia.titulo }}</h2>
             <p>{{ historia.relato }}</p>
-            <span class="story-name">Compartida por su familia <span aria-hidden="true">♡</span></span>
+            <span class="story-name">Compartida por {{ historia.autor_username }} <span aria-hidden="true">♡</span></span>
           </div>
         </article>
-      }
-      @for (historia of historias; track historia.nombre) {
-        <article class="story-card" [class]="historia.estilo">
-          <img [src]="historia.imagen" [alt]="'Historia de ' + historia.nombre" loading="lazy" />
-          <div class="story-copy">
-            <span class="story-tag">{{ historia.etiqueta }}</span>
-            <p class="story-pet">{{ historia.mascota }}</p>
-            <h2>{{ historia.cita }}</h2>
-            <p>{{ historia.relato }}</p>
-            <span class="story-name">La historia de {{ historia.nombre }} <span aria-hidden="true">♡</span></span>
-          </div>
-        </article>
+      } @empty {
+        <p class="story-load-message">Todavía no hay historias aprobadas por el refugio.</p>
       }
     </div>
 
-    @if (auth.isLoggedIn() && !auth.isAdmin()) {
-      <section class="story-submit-card" aria-labelledby="story-submit-title">
-        <div>
-          <p class="public-eyebrow">COMPARTE TU EXPERIENCIA</p>
-          <h2 id="story-submit-title">¿Ya adoptaste? Cuenta su historia</h2>
-          <p>
-            El refugio revisará tu relato antes de publicarlo. No mostraremos tus datos personales.
-          </p>
-        </div>
-        <form class="story-submit-form" (ngSubmit)="enviarHistoria()">
-          <label>
-            Título
-            <input
-              name="titulo"
-              [(ngModel)]="titulo"
-              maxlength="100"
-              required
-              placeholder="Un nuevo comienzo"
-            />
-          </label>
-          <label>
-            Nombre de tu mascota
-            <input
-              name="nombreMascota"
-              [(ngModel)]="nombreMascota"
-              maxlength="80"
-              required
-              placeholder="Luna"
-            />
-          </label>
-          <label class="story-field-wide">
-            Su historia
-            <textarea
-              name="relato"
-              [(ngModel)]="relato"
-              minlength="30"
-              maxlength="2000"
-              required
-              placeholder="Cuéntanos cómo fue su llegada y cómo va su vida en familia..."
-            ></textarea>
-          </label>
-          <label class="story-field-wide">
-            Una foto (opcional, máximo 5 MB)
-            <input
-              #inputImagen
-              type="file"
-              accept="image/*"
-              (change)="seleccionarImagen($event)"
-            />
-          </label>
-          @if (errorEnvio()) {
-            <p class="story-form-message error" role="alert">{{ errorEnvio() }}</p>
-          }
-          @if (mensajeEnvio()) {
-            <p class="story-form-message success" role="status">{{ mensajeEnvio() }}</p>
-          }
-          <button class="public-button story-submit-button" type="submit" [disabled]="enviando()">
-            {{ enviando() ? 'Enviando…' : 'Enviar historia para revisión' }}
-          </button>
-        </form>
-
-        @if (misHistorias().length) {
-          <div class="story-submissions">
-            <h3>Mis historias enviadas</h3>
-            @for (historia of misHistorias(); track historia.id) {
-              <article class="story-submission">
-                <div>
-                  <strong>{{ historia.titulo }}</strong>
-                  <span>{{ historia.nombre_mascota }}</span>
-                </div>
-                <span
-                  class="story-status"
-                  [class.pendiente]="historia.estado === 'Pendiente'"
-                  [class.publicada]="historia.estado === 'Publicada'"
-                  [class.rechazada]="historia.estado === 'Rechazada'"
-                >
-                  {{ historia.estado }}
-                </span>
-              </article>
-            }
-          </div>
-        }
-      </section>
-    }
+    <section class="story-share-cta" aria-labelledby="story-share-title">
+      <div>
+        <p class="public-eyebrow">TU HISTORIA TAMBIÉN CUENTA</p>
+        <h2 id="story-share-title">¿ya has adoptado? comparte tu experiencia</h2>
+        <p>
+          Inicia sesión como adoptante para enviar tu relato. El refugio lo revisará antes de mostrarlo en este muro.
+        </p>
+      </div>
+      <a class="public-button" routerLink="/ingresar">Compartir historia <span aria-hidden="true">→</span></a>
+    </section>
 
     <p class="stories-disclaimer">
-      Las historias de familias adoptantes se publican después de la revisión del refugio. Las historias de muestra son ilustrativas.
+      Este muro muestra únicamente las historias aprobadas por el refugio. Para enviar una, ingresa con tu cuenta de adoptante.
     </p>
   </section>
 

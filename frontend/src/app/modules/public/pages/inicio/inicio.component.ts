@@ -6,7 +6,6 @@ import {
   MascotaPublica,
   MascotasPublicasService,
 } from '../../services/mascotas-publicas.service';
-import { HISTORIAS_MUESTRA } from '../historias/historias.data';
 
 interface HistoriaInicio {
   key: string;
@@ -17,7 +16,6 @@ interface HistoriaInicio {
   imagen: string;
   etiqueta: string;
   estilo: string;
-  esMuestra: boolean;
 }
 
 @Component({
@@ -33,8 +31,8 @@ export class InicioComponent implements OnInit {
   readonly mascotas = signal<MascotaPublica[]>([]);
   readonly destacadas = computed(() => this.mascotas().slice(0, 3));
   readonly historiasAprobadas = signal<HistoriaAdopcion[]>([]);
-  readonly historias = computed<HistoriaInicio[]>(() => {
-    const aprobadas = this.historiasAprobadas().slice(0, 2).map((historia, indice) => ({
+  readonly historias = computed<HistoriaInicio[]>(() =>
+    this.historiasAprobadas().slice(0, 2).map((historia, indice) => ({
       key: `publicada-${historia.id}`,
       nombre: historia.nombre_mascota,
       mascota: 'Historia de adopción',
@@ -43,17 +41,8 @@ export class InicioComponent implements OnInit {
       imagen: historia.imagen_display ?? '',
       etiqueta: 'NUEVO COMIENZO',
       estilo: indice % 2 === 0 ? 'story-green' : 'story-gold',
-      esMuestra: false,
-    }));
-    const muestras = HISTORIAS_MUESTRA.slice(0, Math.max(0, 2 - aprobadas.length)).map(
-      (historia, indice) => ({
-        ...historia,
-        key: `muestra-${indice}`,
-        esMuestra: true,
-      }),
-    );
-    return [...aprobadas, ...muestras];
-  });
+    })),
+  );
   readonly cargando = signal(true);
   readonly error = signal('');
   readonly errorHistorias = signal('');
@@ -62,9 +51,7 @@ export class InicioComponent implements OnInit {
     this.api.historias().subscribe({
       next: (respuesta) => this.historiasAprobadas.set(respuesta.results),
       error: () =>
-        this.errorHistorias.set(
-          'No se pudieron cargar las historias aprobadas; se muestran ejemplos ilustrativos.',
-        ),
+        this.errorHistorias.set('No se pudieron cargar las historias aprobadas.'),
     });
 
     this.mascotasService.disponibles().subscribe({

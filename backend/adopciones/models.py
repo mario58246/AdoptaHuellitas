@@ -286,6 +286,7 @@ class HistoriaAdopcion(models.Model):
         PENDIENTE = "Pendiente", "Pendiente"
         PUBLICADA = "Publicada", "Publicada"
         RECHAZADA = "Rechazada", "Rechazada"
+        RETIRADA = "Retirada", "Retirada"
 
     autor = models.ForeignKey(
         settings.AUTH_USER_MODEL,

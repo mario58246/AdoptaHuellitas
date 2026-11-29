@@ -36,7 +36,6 @@ export interface Mascota {
   estado_adopcion: EstadoAdopcion;
   codigo_chip: string;
   fecha_ingreso: string;
-  ubicacion: string;
   historia: string;
   imagen: string | null;
   imagen_url: string;
@@ -60,7 +59,6 @@ export type MascotaInput = Pick<
       | 'nivel_actividad'
       | 'estado_adopcion'
       | 'fecha_ingreso'
-      | 'ubicacion'
       | 'historia'
       | 'imagen_url'
       | 'archivada'

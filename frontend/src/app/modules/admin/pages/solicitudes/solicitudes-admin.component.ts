@@ -50,7 +50,7 @@ import { adminConfirmStyles, adminStyles } from '../../admin.styles';
                   }
                   @if (s.estado_solicitud === 'Aprobada' && s.puede_marcar_recogida) {
                     <button class="adm-btn recogido small" type="button"
-                      [disabled]="marcandoId === s.id" (click)="marcarRecogida(s)">
+                      [disabled]="marcandoId === s.id" (click)="prepararRecogida(s)">
                       {{ s.mascota_nombre }} ya fue recogida del refugio
                     </button>
                   }
@@ -150,6 +150,27 @@ import { adminConfirmStyles, adminStyles } from '../../admin.styles';
         </div>
       </div>
     }
+
+    @if (recogidaPendiente) {
+      <div class="adm-overlay" (click)="cancelarRecogida()">
+        <div class="adm-modal adm-confirm" role="dialog" aria-modal="true"
+          (click)="$event.stopPropagation()">
+          <div class="adm-confirm-icon verde" aria-hidden="true">✓</div>
+          <h3>Confirmar entrega</h3>
+          <p>
+            ¿Confirmas que {{ recogidaPendiente.mascota_nombre }} ya fue recogida del refugio?
+            Esta acción actualizará la solicitud y el adoptante dejará de ver las instrucciones
+            para coordinar la recogida.
+          </p>
+          <div class="adm-modal-foot">
+            <button class="adm-btn ghost" type="button" (click)="cancelarRecogida()">Cancelar</button>
+            <button class="adm-btn primary" type="button" (click)="confirmarRecogida()">
+              Sí, ya fue recogida
+            </button>
+          </div>
+        </div>
+      </div>
+    }
   `,
   styles: [
     adminStyles,
@@ -214,6 +235,7 @@ export class SolicitudesAdminComponent implements OnInit {
   filtro = '';
   seleccionada: number | null = null;
   pendiente: { solicitud: Solicitud; aprobar: boolean } | null = null;
+  recogidaPendiente: Solicitud | null = null;
   marcandoId: number | null = null;
   error = '';
   mensaje = '';
@@ -279,6 +301,26 @@ export class SolicitudesAdminComponent implements OnInit {
         this.cdr.markForCheck();
       },
     });
+  }
+
+  prepararRecogida(s: Solicitud): void {
+    this.recogidaPendiente = s;
+    this.error = '';
+    this.cdr.markForCheck();
+  }
+
+  cancelarRecogida(): void {
+    this.recogidaPendiente = null;
+    this.cdr.markForCheck();
+  }
+
+  confirmarRecogida(): void {
+    const solicitud = this.recogidaPendiente;
+    this.recogidaPendiente = null;
+    if (solicitud) {
+      this.marcarRecogida(solicitud);
+    }
+    this.cdr.markForCheck();
   }
 
   marcarRecogida(s: Solicitud): void {

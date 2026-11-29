@@ -76,12 +76,6 @@ class MascotaRescatada(models.Model):
         help_text="ISO 11784/11785: 15 dígitos, por ejemplo 981000123456789.",
     )
     fecha_ingreso = models.DateField(default=timezone.localdate)
-    ubicacion = models.CharField(
-        max_length=120,
-        blank=True,
-        default="",
-        help_text="Lugar del refugio o sector donde se encuentra la mascota.",
-    )
     historia = models.TextField(blank=True)
     imagen = models.ImageField(upload_to="mascotas/", blank=True, null=True)
     imagen_url = models.URLField(blank=True)

@@ -61,14 +61,14 @@
                 loading="lazy"
                 (error)="usarImagenAlternativa(mascota)"
               />
-              <span class="catalog-status"><i></i> Disponible</span>
+              <span class="catalog-status"><i></i> {{ mascota.estado }}</span>
             </div>
             <div class="catalog-card-body">
               <div class="catalog-name-row">
                 <h2>{{ mascota.nombre }}</h2>
                 <span>{{ mascota.edad }}</span>
               </div>
-              <p class="catalog-meta">{{ mascota.especie }} · {{ mascota.tamano }}{{ mascota.sexo ? ' · ' + mascota.sexo : '' }} · {{ mascota.ubicacion }}</p>
+              <p class="catalog-meta">{{ mascota.especie }} · {{ mascota.tamano }}{{ mascota.sexo ? ' · ' + mascota.sexo : '' }}</p>
               <p class="catalog-story">{{ mascota.historia }}</p>
               <a
                 class="catalog-contact"

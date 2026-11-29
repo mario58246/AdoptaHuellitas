@@ -139,7 +139,6 @@ class MascotaRescatadaSerializer(serializers.ModelSerializer):
             "estado_adopcion",
             "codigo_chip",
             "fecha_ingreso",
-            "ubicacion",
             "historia",
             "imagen",
             "imagen_url",
@@ -313,10 +312,11 @@ class SolicitudAdopcionSerializer(serializers.ModelSerializer):
                     "Elimina la solicitud y envía una nueva."
                 )
             return mascota
-        if (
-            mascota.estado_adopcion != EstadoAdopcion.DISPONIBLE
-            or mascota.archivada
-        ):
+        estados_candidatos = {
+            EstadoAdopcion.DISPONIBLE,
+            EstadoAdopcion.EN_PROCESO,
+        }
+        if mascota.estado_adopcion not in estados_candidatos or mascota.archivada:
             raise serializers.ValidationError(
                 "Esta mascota ya no está disponible para nuevas solicitudes."
             )

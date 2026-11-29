@@ -19,8 +19,8 @@
 
     <div class="home-hero-art">
       <img
-        src="assets/hero-mascotas.webp"
-        alt="Una persona comparte un momento de cariño con un perro y un gato"
+        src="assets/hero-pareja-perrito.webp"
+        alt="Una pareja comparte un momento de cariño con su perro"
         fetchpriority="high"
       />
       <div class="home-hero-note home-hero-note-link">
@@ -74,7 +74,7 @@
                   loading="lazy"
                   (error)="usarImagenAlternativa(mascota)"
                 />
-                <span class="home-pet-status"><i aria-hidden="true"></i>Disponible</span>
+                <span class="home-pet-status"><i aria-hidden="true"></i>{{ mascota.estado }}</span>
               </div>
               <div class="home-pet-copy">
                 <div class="home-pet-title">
@@ -82,7 +82,6 @@
                   <span aria-hidden="true">♡</span>
                 </div>
                 <p>{{ mascota.especie }} <span aria-hidden="true">·</span> {{ mascota.edad }} <span aria-hidden="true">·</span> {{ mascota.tamano }}</p>
-                <p class="home-pet-location" aria-label="Ubicación de la mascota">{{ mascota.ubicacion }}</p>
                 <a [routerLink]="['/catalogo']">Conocer a {{ mascota.nombre }} <span aria-hidden="true">→</span></a>
               </div>
             </article>

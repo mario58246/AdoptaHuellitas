@@ -136,11 +136,6 @@ class MascotasDemoCommandTests(TestCase):
             MascotaRescatada.objects.filter(estado_adopcion="Disponible").count(),
             len(MASCOTAS_DEMO),
         )
-        self.assertEqual(
-            MascotaRescatada.objects.filter(ubicacion="").count(),
-            0,
-            "Cada mascota demo debe incluir su ubicación.",
-        )
 
     @patch(
         "adopciones.management.commands.cargar_datos_demo.secrets.token_urlsafe",
@@ -325,7 +320,7 @@ class ApiTests(TestCase):
 
         self.assertEqual(respuesta.status_code, 403)
 
-    def test_adoptante_no_puede_solicitar_mascota_no_disponible(self):
+    def test_adoptante_puede_solicitar_candidatos_en_proceso_y_no_adoptados(self):
         self.client.force_authenticate(self.usuario)
         datos = {
             "mascota": self.mascota.id,
@@ -335,11 +330,28 @@ class ApiTests(TestCase):
             "direccion_residencia": "Calle 1 # 2-3",
         }
 
+        # Mientras la solicitud está pendiente o en proceso, la mascota sigue
+        # siendo candidata para otras familias.
+        for estado in (EstadoAdopcion.DISPONIBLE, EstadoAdopcion.EN_PROCESO):
+            with self.subTest(estado=estado):
+                SolicitudAdopcion.objects.all().delete()
+                self.mascota.estado_adopcion = estado
+                self.mascota.archivada = False
+                self.mascota.save(update_fields=["estado_adopcion", "archivada"])
+
+                respuesta = self.client.post(
+                    "/api/solicitudes/", datos, format="json"
+                )
+
+                self.assertEqual(respuesta.status_code, 201, respuesta.data)
+
         for estado, archivada in (
-            (EstadoAdopcion.EN_PROCESO, False),
+            (EstadoAdopcion.ADOPTADO, False),
+            (EstadoAdopcion.FALLECIDO, False),
             (EstadoAdopcion.DISPONIBLE, True),
         ):
             with self.subTest(estado=estado, archivada=archivada):
+                SolicitudAdopcion.objects.all().delete()
                 self.mascota.estado_adopcion = estado
                 self.mascota.archivada = archivada
                 self.mascota.save(update_fields=["estado_adopcion", "archivada"])
@@ -355,6 +367,34 @@ class ApiTests(TestCase):
         respuesta = self.client.get("/api/mascotas/")
         self.assertEqual(respuesta.status_code, 200)
         self.assertEqual(len(respuesta.data), 1)
+
+    def test_catalogo_publico_incluye_en_proceso_y_excluye_adoptadas(self):
+        MascotaRescatada.objects.create(
+            nombre="En proceso",
+            especie="Gato",
+            edad_aproximada_meses=6,
+            tamaño="Pequeño",
+            codigo_chip="981000555555551",
+            estado_adopcion=EstadoAdopcion.EN_PROCESO,
+        )
+        adoptada = MascotaRescatada.objects.create(
+            nombre="Adoptada",
+            especie="Perro",
+            edad_aproximada_meses=12,
+            tamaño="Mediano",
+            codigo_chip="981000555555552",
+            estado_adopcion=EstadoAdopcion.ADOPTADO,
+        )
+
+        respuesta = self.client.get("/api/mascotas/")
+
+        self.assertEqual(respuesta.status_code, 200)
+        nombres = {mascota["nombre"] for mascota in respuesta.data}
+        self.assertIn("En proceso", nombres)
+        self.assertNotIn("Adoptada", nombres)
+        self.assertEqual(
+            self.client.get(f"/api/mascotas/{adoptada.id}/").status_code, 404
+        )
 
     def test_historia_requiere_login_y_revision_admin_antes_de_publicarse(self):
         datos = {
@@ -483,7 +523,12 @@ class BajasTests(TestCase):
         self.assertEqual(respuesta.status_code, 200, respuesta.data)
         self.mascota.refresh_from_db()
         self.assertEqual(self.mascota.fecha_baja, timezone.localdate())
+
+        # El catálogo público ya no ofrece la mascota dada de baja.
+        self.client.force_authenticate(user=None)
         self.assertEqual(len(self.client.get("/api/mascotas/").data), 0)
+
+        self.client.force_authenticate(self.admin)
         self.assertEqual(len(self.client.get("/api/mascotas/bajas/").data), 1)
         self.assertEqual(len(self.client.get("/api/historial-medico/").data), 0)
 
@@ -561,7 +606,6 @@ class RecogidaEdicionHistoriaTests(TestCase):
             tamaño="Mediano",
             sexo="Hembra",
             codigo_chip="981000777777777",
-            ubicacion="Refugio · Zona norte",
             historia="Le encanta caminar por la tarde.",
         )
         self.solicitud = SolicitudAdopcion.objects.create(
@@ -581,7 +625,6 @@ class RecogidaEdicionHistoriaTests(TestCase):
         datos = respuesta.data[0]
         self.assertEqual(datos["mascota_detalle"]["nombre"], "Lía")
         self.assertEqual(datos["mascota_detalle"]["sexo"], "Hembra")
-        self.assertEqual(datos["mascota_detalle"]["ubicacion"], "Refugio · Zona norte")
         self.assertTrue(datos["puede_coordinar_recogida"])
         self.assertTrue(datos["puede_marcar_recogida"])
         self.assertFalse(datos["recogida_coordinada"])

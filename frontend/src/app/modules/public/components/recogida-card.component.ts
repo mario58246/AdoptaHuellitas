@@ -49,10 +49,6 @@ import { ContactoRefugioComponent } from './contacto-refugio.component';
             <dt>Microchip</dt>
             <dd>{{ solicitud.mascota_detalle.codigo_chip }}</dd>
           </div>
-          <div>
-            <dt>Ubicación</dt>
-            <dd>{{ solicitud.mascota_detalle.ubicacion || 'Por confirmar' }}</dd>
-          </div>
         </dl>
 
         @if (solicitud.mascota_detalle.historia) {

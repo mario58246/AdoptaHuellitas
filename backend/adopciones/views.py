@@ -69,21 +69,25 @@ class MascotaViewSet(viewsets.ModelViewSet):
         "nivel_actividad",
         "estado_adopcion",
         "archivada",
-        "ubicacion",
     ]
-    search_fields = ["nombre", "codigo_chip", "historia", "ubicacion"]
+    search_fields = ["nombre", "codigo_chip", "historia"]
     ordering_fields = ["fecha_ingreso", "edad_aproximada_meses", "nombre"]
 
     def get_queryset(self):
         if self.action in {"list", "bajas"}:
             purgar_bajas_vencidas()
         queryset = MascotaRescatada.objects.all()
-        if self.action == "list":
-            queryset = queryset.exclude(estado_adopcion=EstadoAdopcion.FALLECIDO)
-        elif self.action == "bajas":
-            queryset = queryset.filter(estado_adopcion=EstadoAdopcion.FALLECIDO)
-        elif self.action == "retrieve" and not self.request.user.is_staff:
-            queryset = queryset.exclude(estado_adopcion=EstadoAdopcion.FALLECIDO)
+        if self.action == "bajas":
+            return queryset.filter(estado_adopcion=EstadoAdopcion.FALLECIDO)
+        if self.action in {"list", "retrieve"} and not self.request.user.is_staff:
+            # El catálogo público conserva candidatos con solicitud pendiente o
+            # en proceso, pero nunca ofrece mascotas adoptadas o fallecidas.
+            queryset = queryset.exclude(
+                estado_adopcion__in=[
+                    EstadoAdopcion.ADOPTADO,
+                    EstadoAdopcion.FALLECIDO,
+                ]
+            )
         return queryset
 
     def get_permissions(self):

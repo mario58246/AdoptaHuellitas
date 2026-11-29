@@ -63,7 +63,7 @@ export class AdminShellComponent {
     { ruta: '/admin/bajas', etiqueta: 'Bajas', icono: 'assets/iconos/bajas.png' },
     { ruta: '/admin/solicitudes', etiqueta: 'Solicitudes', icono: 'assets/iconos/solicitudes.png' },
     { ruta: '/admin/seguimiento', etiqueta: 'Seguimiento', icono: 'assets/iconos/seguimiento.png' },
-    { ruta: '/admin/historias', etiqueta: 'Historias', icono: 'assets/iconos/seguimiento.png' },
+    { ruta: '/admin/historias', etiqueta: 'Historias', icono: 'assets/iconos/historias.png' },
     { ruta: '/admin/historial', etiqueta: 'Historial médico', icono: 'assets/iconos/historial.png' },
   ];
 

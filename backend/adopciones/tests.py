@@ -1,9 +1,12 @@
 from datetime import date, timedelta
 from io import StringIO
+from tempfile import TemporaryDirectory
 from unittest.mock import MagicMock, patch
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.core.files.storage import FileSystemStorage
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import CommandError, call_command
 from django.test import TestCase
 from django.utils import timezone
@@ -15,6 +18,7 @@ from .models import (
     HistoriaAdopcion,
     HistorialMedico,
     MascotaRescatada,
+    PerfilAdoptante,
     SeguimientoPostAdopcion,
     SolicitudAdopcion,
     validar_codigo_chip,
@@ -235,6 +239,7 @@ class ApiTests(TestCase):
                 "email": "persona@example.com",
                 "first_name": "Nueva",
                 "last_name": "Persona",
+                "telefono": "3001234567",
                 "password": "Dificil!2026-segura",
                 "password_confirmacion": "Dificil!2026-segura",
             },
@@ -253,6 +258,7 @@ class ApiTests(TestCase):
             "email": "persona@example.com",
             "first_name": "Nueva",
             "last_name": "Persona",
+            "telefono": "3001234567",
             "password": "Dificil!2026-segura",
             "password_confirmacion": "Otra!2026-segura",
         }
@@ -823,3 +829,118 @@ class GestionSolicitudesAdoptanteTests(TestCase):
             respuesta = self.client.delete(f"/api/solicitudes/{solicitud.id}/")
             self.assertEqual(respuesta.status_code, 400)
             self.assertTrue(SolicitudAdopcion.objects.filter(id=solicitud.id).exists())
+
+
+class ContactoYEvidenciaTests(TestCase):
+    def setUp(self):
+        self.adoptante = get_user_model().objects.create_user(
+            username="adoptante-contacto",
+            email="contacto@example.com",
+            password="clave-segura-123",
+            first_name="Angie",
+            last_name="Galindez",
+        )
+        PerfilAdoptante.objects.create(usuario=self.adoptante, telefono="3001234567")
+        self.admin = get_user_model().objects.create_superuser(
+            username="refugio", email="refugio@example.com", password="clave-segura-123"
+        )
+        self.mascota = MascotaRescatada.objects.create(
+            nombre="Lía",
+            especie="Perro",
+            edad_aproximada_meses=24,
+            tamaño="Mediano",
+            codigo_chip="981000333333333",
+        )
+        self.solicitud = SolicitudAdopcion.objects.create(
+            mascota=self.mascota,
+            adoptante=self.adoptante,
+            nombre_adoptante="Angie Galindez",
+            correo_contacto="contacto@example.com",
+            telefono="3001234567",
+            direccion_residencia="Calle 1 # 2-3",
+            estado_solicitud=SolicitudAdopcion.EstadoSolicitud.APROBADA,
+            fecha_resolucion=timezone.now(),
+        )
+        self.cliente = APIClient()
+
+    def crear_reporte(self, dias_para_corte=0):
+        return SeguimientoPostAdopcion.objects.create(
+            solicitud=self.solicitud,
+            mascota=self.mascota,
+            numero_reporte=1,
+            mes_programado=1,
+            fecha_limite=timezone.localdate() + timedelta(days=dias_para_corte),
+        )
+
+    def test_registro_exige_celular_y_correo(self):
+        datos = {
+            "username": "sin-celular",
+            "email": "sin.celular@example.com",
+            "first_name": "Sol",
+            "last_name": "Celular",
+            "password": "Dificil!2026-segura",
+            "password_confirmacion": "Dificil!2026-segura",
+        }
+        respuesta = self.cliente.post("/api/usuarios/registro/", datos, format="json")
+        self.assertEqual(respuesta.status_code, 400)
+        self.assertIn("telefono", respuesta.data)
+
+        datos.pop("email")
+        datos["telefono"] = "3119998877"
+        respuesta = self.cliente.post("/api/usuarios/registro/", datos, format="json")
+        self.assertEqual(respuesta.status_code, 400)
+        self.assertIn("email", respuesta.data)
+
+    def test_solicitud_expone_contacto_para_admin_y_adoptante(self):
+        self.cliente.force_authenticate(self.admin)
+        respuesta = self.cliente.get("/api/solicitudes/")
+        self.assertEqual(respuesta.status_code, 200)
+        datos = respuesta.data[0]
+        self.assertIn("wa.me/573001234567", datos["contacto_whatsapp"])
+        self.assertTrue(datos["contacto_email"].startswith("mailto:contacto@example.com"))
+        self.assertIn("Lía", datos["mensaje_aprobacion"])
+        self.assertIn("wa.me/573136410020", datos["contacto_refugio_whatsapp"])
+
+    def test_alerta_admin_incluye_whatsapp_del_adoptante(self):
+        self.crear_reporte(dias_para_corte=-1)
+        self.cliente.force_authenticate(self.admin)
+        respuesta = self.cliente.get("/api/seguimientos/alertas/")
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(len(respuesta.data), 1)
+        self.assertIn("wa.me/573001234567", respuesta.data[0]["contacto_whatsapp"])
+
+    def test_acepta_video_como_evidencia_y_lo_marca_como_video(self):
+        reporte = self.crear_reporte()
+        self.cliente.force_authenticate(self.adoptante)
+        archivo = SimpleUploadedFile(
+            "adaptacion.mp4", b"contenido-de-prueba", content_type="video/mp4"
+        )
+        campo = SeguimientoPostAdopcion._meta.get_field("archivo_evidencia")
+        with TemporaryDirectory() as temporal, patch.object(
+            campo, "storage", FileSystemStorage(location=temporal)
+        ):
+            respuesta = self.cliente.patch(
+                f"/api/seguimientos/{reporte.id}/enviar-evidencia/",
+                {
+                    "archivo_evidencia": archivo,
+                    "observaciones_adoptante": "Primer paseo.",
+                },
+                format="multipart",
+            )
+        self.assertEqual(respuesta.status_code, 200, respuesta.data)
+        self.assertEqual(respuesta.data["estado"], SeguimientoPostAdopcion.EstadoReporte.EN_REVISION)
+        self.assertTrue(respuesta.data["es_video"])
+        reporte.refresh_from_db()
+        self.assertTrue(reporte.archivo_evidencia.name.endswith(".mp4"))
+
+    def test_rechaza_formatos_de_evidencia_no_admitidos(self):
+        reporte = self.crear_reporte()
+        self.cliente.force_authenticate(self.adoptante)
+        archivo = SimpleUploadedFile("notas.txt", b"texto", content_type="text/plain")
+        respuesta = self.cliente.patch(
+            f"/api/seguimientos/{reporte.id}/enviar-evidencia/",
+            {"archivo_evidencia": archivo},
+            format="multipart",
+        )
+        self.assertEqual(respuesta.status_code, 400)
+        self.assertIn("Formato no admitido", str(respuesta.data))

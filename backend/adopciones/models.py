@@ -7,6 +7,8 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
+from .storage import almacenamiento_evidencias
+
 CHIP_PATTERN = re.compile(r"^\d{15}$")
 
 
@@ -160,6 +162,24 @@ class HistorialMedico(models.Model):
         return f"{self.tipo_procedimiento} - {self.mascota.nombre}"
 
 
+class PerfilAdoptante(models.Model):
+    """Datos de contacto obligatorios del adoptante al crear su cuenta."""
+
+    usuario = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="perfil_adoptante",
+    )
+    telefono = models.CharField(max_length=30)
+
+    class Meta:
+        verbose_name = "Perfil del adoptante"
+        verbose_name_plural = "Perfiles de adoptantes"
+
+    def __str__(self):
+        return f"{self.usuario.get_username()} · {self.telefono}"
+
+
 class SolicitudAdopcion(models.Model):
     """Postulación de un adoptante para una mascota."""
 
@@ -266,7 +286,10 @@ class SeguimientoPostAdopcion(models.Model):
     )
     fecha_limite = models.DateField()
     archivo_evidencia = models.FileField(
-        upload_to="evidencias/", blank=True, null=True
+        upload_to="evidencias/",
+        storage=almacenamiento_evidencias,
+        blank=True,
+        null=True,
     )
     url_evidencia = models.URLField(blank=True)
     observaciones_adoptante = models.TextField(blank=True)

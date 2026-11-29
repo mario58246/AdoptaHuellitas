@@ -3,11 +3,12 @@ import { Component, EventEmitter, Input, Output, inject, signal } from '@angular
 import { FormsModule } from '@angular/forms';
 import { Solicitud } from '../../../core/models/api.models';
 import { ApiService } from '../../../core/services/api.service';
+import { ContactoRefugioComponent } from './contacto-refugio.component';
 
 /** Tarjeta reutilizable para resumen y Mis solicitudes una vez aprobada la adopción. */
 @Component({
   selector: 'app-recogida-card',
-  imports: [FormsModule],
+  imports: [FormsModule, ContactoRefugioComponent],
   template: `
     <article class="recogida-card">
       <div class="recogida-foto">
@@ -56,6 +57,21 @@ import { ApiService } from '../../../core/services/api.service';
         @if (solicitud.mascota_detalle.historia) {
           <p class="recogida-historia">“{{ solicitud.mascota_detalle.historia }}”</p>
         }
+
+        <div class="recogida-contacto">
+          <app-contacto-refugio
+            variant="portal"
+            etiquetaBoton="Contactarme con el refugio"
+            titulo="Contactarme con el refugio"
+            [descripcion]="
+              'Escríbenos por WhatsApp o correo si tienes dudas sobre la adopción de ' +
+              solicitud.mascota_nombre +
+              '.'
+            "
+            [whatsapp]="solicitud.contacto_refugio_whatsapp"
+            [correo]="solicitud.contacto_refugio_email"
+          />
+        </div>
 
         @if (solicitud.recogida_coordinada) {
           <p class="recogida-gracias" role="status">
@@ -172,6 +188,10 @@ import { ApiService } from '../../../core/services/api.service';
         color: var(--public-muted);
         font-size: 12px;
         line-height: 1.55;
+      }
+
+      .recogida-contacto {
+        margin: 0 0 14px;
       }
 
       .recogida-gracias {

@@ -54,6 +54,24 @@ import { AuthService, RegistroAdoptante } from '../../../../core/services/auth.s
           </div>
 
           <div class="account-field">
+            <label for="registro-celular">Celular de contacto</label>
+            <input
+              id="registro-celular"
+              name="celular"
+              [(ngModel)]="celular"
+              type="tel"
+              inputmode="tel"
+              autocomplete="tel"
+              pattern="[0-9 +()-]{7,30}"
+              placeholder="Ej. 300 123 4567"
+              required
+            />
+            <small class="account-hint">
+              Lo usaremos únicamente para contactarte si adoptas una mascota.
+            </small>
+          </div>
+
+          <div class="account-field">
             <label for="registro-clave">Contraseña</label>
             <div class="account-password">
               <input
@@ -112,6 +130,7 @@ export class RegistroAdoptanteComponent {
   apellido = '';
   usuario = '';
   correo = '';
+  celular = '';
   clave = '';
   confirmarClave = '';
   verClave = false;
@@ -131,6 +150,7 @@ export class RegistroAdoptanteComponent {
       email: this.correo.trim(),
       first_name: this.nombre.trim(),
       last_name: this.apellido.trim(),
+      telefono: this.celular.trim(),
       password: this.clave,
       password_confirmacion: this.confirmarClave,
     };

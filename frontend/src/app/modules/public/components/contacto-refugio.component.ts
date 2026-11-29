@@ -11,13 +11,13 @@ let siguienteIdContacto = 0;
       [class.public-button]="variant === 'cta'"
       [class.secondary]="variant === 'cta'"
       [class.contact-cta]="variant === 'cta'"
-      aria-label="Contactar al refugio"
+      [attr.aria-label]="'Abrir contacto: ' + etiquetaBoton"
       (click)="contactDialog.showModal()"
     >
       @if (variant === 'portal') {
         <span aria-hidden="true">?</span>
       }
-      <span>Contactar al refugio</span>
+      <span>{{ etiquetaBoton }}</span>
       @if (variant === 'cta') {
         <span aria-hidden="true">↗</span>
       }
@@ -34,17 +34,29 @@ let siguienteIdContacto = 0;
           ×
         </button>
         <p class="public-eyebrow">ESTAMOS PARA AYUDARTE</p>
-        <h2 [id]="titleId">Contactar al refugio</h2>
-        <p>Escríbenos o llámanos si tienes dudas sobre una adopción.</p>
-        <a href="tel:+573136410020">
-          <span aria-hidden="true">☎</span>
-          <span><small>Teléfono</small>+57 313 641 0020</span>
-        </a>
-        <a href="mailto:ag123angie1@gmail.com">
-          <span aria-hidden="true">✉</span>
-          <span><small>Correo electrónico</small>ag123angie1@gmail.com</span>
-        </a>
-        <span class="portal-contact-location">Pasto, Nariño, Colombia</span>
+        <h2 [id]="titleId">{{ titulo }}</h2>
+        <p>{{ descripcion }}</p>
+        @if (whatsapp) {
+          <a [href]="whatsapp" target="_blank" rel="noopener">
+            <span aria-hidden="true">💬</span>
+            <span><small>WhatsApp</small>{{ telefonoVisible }}</span>
+          </a>
+        }
+        @if (telefonoDirecto) {
+          <a [href]="telefonoDirecto">
+            <span aria-hidden="true">☎</span>
+            <span><small>Teléfono</small>{{ telefonoVisible }}</span>
+          </a>
+        }
+        @if (correo) {
+          <a [href]="correoHref">
+            <span aria-hidden="true">✉</span>
+            <span><small>Correo electrónico</small>{{ correoVisible }}</span>
+          </a>
+        }
+        @if (ubicacion) {
+          <span class="portal-contact-location">{{ ubicacion }}</span>
+        }
       </div>
     </dialog>
   `,
@@ -203,6 +215,26 @@ let siguienteIdContacto = 0;
 })
 export class ContactoRefugioComponent {
   @Input() variant: 'portal' | 'cta' = 'portal';
+  @Input() etiquetaBoton = 'Contactar al refugio';
+  @Input() titulo = 'Contactar al refugio';
+  @Input() descripcion = 'Escríbenos o llámanos si tienes dudas sobre una adopción.';
+  @Input() whatsapp =
+    'https://wa.me/573136410020?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20Adopta%20Huellitas.';
+  @Input() telefonoDirecto = 'tel:+573136410020';
+  @Input() telefonoVisible = '+57 313 641 0020';
+  @Input() correo = 'ag123angie1@gmail.com';
+  @Input() ubicacion = 'Pasto, Nariño, Colombia';
 
   readonly titleId = `contact-title-${++siguienteIdContacto}`;
+
+  get correoHref(): string {
+    if (!this.correo) return '';
+    return this.correo.startsWith('mailto:')
+      ? this.correo
+      : `mailto:${this.correo}`;
+  }
+
+  get correoVisible(): string {
+    return this.correo.replace(/^mailto:/, '').split('?')[0];
+  }
 }

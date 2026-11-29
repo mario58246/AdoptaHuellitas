@@ -62,6 +62,22 @@ import { adminConfirmStyles, adminStyles } from '../../admin.styles';
                     @if (s.observaciones_admin) {
                       <div class="completo"><strong style="font-size:11px; color:#667975">OBSERVACIONES DEL REFUGIO</strong><p style="font-size:12px; margin:4px 0">{{ s.observaciones_admin }}</p></div>
                     }
+                    @if (s.estado_solicitud === 'Aprobada') {
+                      <div class="completo adm-contacto">
+                        <strong style="font-size:11px; color:#667975">CONTACTO DEL ADOPTANTE</strong>
+                        <p style="font-size:12px; margin:4px 0">
+                          {{ s.adoptante_telefono }} · {{ s.adoptante_email }}
+                        </p>
+                        <div class="adm-acciones">
+                          @if (s.contacto_whatsapp) {
+                            <a class="adm-btn primary small" [href]="s.contacto_whatsapp" target="_blank" rel="noopener">Abrir WhatsApp ↗</a>
+                          }
+                          @if (s.contacto_email) {
+                            <a class="adm-btn ghost small" [href]="s.contacto_email">Enviar correo ↗</a>
+                          }
+                        </div>
+                      </div>
+                    }
                     @if (s.recogida_coordinada) {
                       <div class="completo adm-recogida">
                         <strong style="font-size:11px; color:#667975">RECOGIDA COORDINADA POR EL ADOPTANTE</strong>
@@ -97,6 +113,18 @@ import { adminConfirmStyles, adminStyles } from '../../admin.styles';
               La solicitud de {{ pendiente.solicitud.nombre_adoptante }} quedará marcada como rechazada.
             }
           </p>
+          @if (pendiente.aprobar) {
+            <div class="adm-contacto-modal">
+              <strong>WHATSAPP DEL ADOPTANTE</strong>
+              <span>{{ pendiente.solicitud.adoptante_telefono || 'Sin celular registrado' }}</span>
+              <span>{{ pendiente.solicitud.adoptante_email }}</span>
+              @if (pendiente.solicitud.contacto_whatsapp) {
+                <a class="adm-btn primary small" [href]="pendiente.solicitud.contacto_whatsapp" target="_blank" rel="noopener">
+                  Abrir WhatsApp ↗
+                </a>
+              }
+            </div>
+          }
           <div class="adm-modal-foot">
             <button class="adm-btn ghost" type="button" (click)="cerrarModal()">Cancelar</button>
             <button class="adm-btn" [class.primary]="pendiente.aprobar" [class.danger]="!pendiente.aprobar"
@@ -117,6 +145,30 @@ import { adminConfirmStyles, adminStyles } from '../../admin.styles';
         border-left: 3px solid #d97706;
         border-radius: 8px;
         background: #fff7ed;
+      }
+
+      .adm-contacto {
+        padding: 10px 12px;
+        border-left: 3px solid var(--public-green, #2f6b55);
+        border-radius: 8px;
+        background: #eef7f2;
+      }
+
+      .adm-contacto-modal {
+        margin: 12px 0;
+        padding: 12px;
+        display: grid;
+        gap: 6px;
+        border: 1px solid #c5e0d5;
+        border-radius: 10px;
+        background: #f3faf6;
+        font-size: 12px;
+      }
+
+      .adm-contacto-modal strong {
+        color: #667975;
+        font-size: 10px;
+        letter-spacing: 0.06em;
       }
     `,
   ],
@@ -182,7 +234,9 @@ export class SolicitudesAdminComponent implements OnInit {
     peticion.subscribe({
       next: () => {
         this.mensaje = pendiente.aprobar
-          ? 'Adopción aprobada. El plan de 15 reportes ya está activo.'
+          ? `Adopción aprobada. WhatsApp del adoptante: ${
+              pendiente.solicitud.adoptante_telefono || 'sin celular registrado'
+            }. El plan de 15 reportes ya está activo.`
           : 'Solicitud rechazada.';
         this.cargar();
         this.cdr.markForCheck();

@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from django.utils import timezone
 from rest_framework import viewsets
 from rest_framework.decorators import action
@@ -5,6 +7,13 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 
+from .contacto import (
+    enlace_correo,
+    enlace_whatsapp,
+    email_adoptante,
+    mensaje_refugio_a_adoptante,
+    telefono_adoptante,
+)
 from .models import (
     EstadoAdopcion,
     HistoriaAdopcion,
@@ -21,6 +30,7 @@ from .serializers import (
     SeguimientoPostAdopcionSerializer,
     SolicitudAdopcionSerializer,
 )
+from .storage import EXTENSIONES_EVIDENCIA, LIMITE_EVIDENCIA
 from .services import aprobar_solicitud, purgar_bajas_vencidas, rechazar_solicitud
 
 
@@ -320,6 +330,55 @@ class SeguimientoPostAdopcionViewSet(viewsets.ModelViewSet):
             return [IsAdminUser()]
         return [IsAuthenticated()]
 
+    @action(
+        detail=False,
+        methods=["get"],
+        permission_classes=[IsAdminUser],
+        url_path="alertas",
+    )
+    def alertas(self, request):
+        """Reportes vencidos sin evidencia, con enlace directo al adoptante."""
+        hoy = timezone.localdate()
+        reportes = (
+            SeguimientoPostAdopcion.objects.select_related(
+                "solicitud", "solicitud__adoptante", "mascota"
+            )
+            .exclude(mascota__estado_adopcion=EstadoAdopcion.FALLECIDO)
+            .filter(
+                fecha_envio__isnull=True,
+                solicitud__estado_solicitud=SolicitudAdopcion.EstadoSolicitud.APROBADA,
+                fecha_limite__lte=hoy,
+            )
+            .order_by("fecha_limite")
+        )
+        datos = []
+        for reporte in reportes:
+            solicitud = reporte.solicitud
+            telefono = telefono_adoptante(solicitud)
+            correo = email_adoptante(solicitud)
+            mensaje = (
+                mensaje_refugio_a_adoptante(solicitud)
+                + f" Aún no recibimos la evidencia del mes {reporte.mes_programado}."
+            )
+            datos.append(
+                {
+                    "id": reporte.id,
+                    "solicitud": solicitud.id,
+                    "mascota_nombre": reporte.mascota.nombre,
+                    "numero_reporte": reporte.numero_reporte,
+                    "mes_programado": reporte.mes_programado,
+                    "fecha_limite": reporte.fecha_limite,
+                    "dias_vencido": (hoy - reporte.fecha_limite).days,
+                    "adoptante_nombre": solicitud.nombre_adoptante,
+                    "adoptante_telefono": telefono,
+                    "adoptante_email": correo,
+                    "contacto_whatsapp": enlace_whatsapp(telefono, mensaje),
+                    "contacto_email": enlace_correo(correo, mensaje),
+                    "mensaje": mensaje,
+                }
+            )
+        return Response(datos)
+
     @action(detail=True, methods=["patch"], url_path="enviar-evidencia")
     def enviar_evidencia(self, request, pk=None):
         reporte = self.get_object()
@@ -339,8 +398,17 @@ class SeguimientoPostAdopcionViewSet(viewsets.ModelViewSet):
                 "Si el refugio pidió una corrección, usa la opción Corregir."
             )
 
-        if "archivo_evidencia" in request.FILES:
-            reporte.archivo_evidencia = request.FILES["archivo_evidencia"]
+        archivo = request.FILES.get("archivo_evidencia")
+        if archivo:
+            extension = Path(archivo.name).suffix.lower()
+            if extension not in EXTENSIONES_EVIDENCIA:
+                raise ValidationError(
+                    "Formato no admitido. Adjunta una foto (JPG, PNG, WEBP, GIF, AVIF) "
+                    "o un video (MP4, WEBM, MOV, M4V, OGV)."
+                )
+            if archivo.size > LIMITE_EVIDENCIA:
+                raise ValidationError("El archivo de evidencia no puede superar los 50 MB.")
+            reporte.archivo_evidencia = archivo
         if "url_evidencia" in request.data:
             reporte.url_evidencia = request.data.get("url_evidencia", "")
         if "observaciones_adoptante" in request.data:

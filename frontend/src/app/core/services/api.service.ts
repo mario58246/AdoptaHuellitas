@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import {
+  AlertaSeguimiento,
   BajaInput,
   HistoriaAdopcion,
   HistorialMedicoItem,
@@ -219,6 +220,10 @@ export class ApiService {
         params,
       })
       .pipe(map((respuesta) => this.normalizar(respuesta)));
+  }
+
+  alertasSeguimiento(): Observable<AlertaSeguimiento[]> {
+    return this.http.get<AlertaSeguimiento[]>(`${API_BASE_URL}/seguimientos/alertas/`);
   }
 
   enviarEvidencia(

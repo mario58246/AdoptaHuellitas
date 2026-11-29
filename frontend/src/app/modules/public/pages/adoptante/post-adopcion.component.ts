@@ -25,7 +25,7 @@ interface GrupoSeguimientosMascota {
       </div>
 
       <div class="portal-notice">
-        El seguimiento acompaña los primeros 24 meses. Los reportes se habilitan cuando el refugio aprueba una solicitud.
+        El seguimiento acompaña los primeros 24 meses. El reporte correspondiente se habilitará 10 días antes de la fecha de corte.
       </div>
 
       @if (errorCarga()) {
@@ -73,7 +73,7 @@ interface GrupoSeguimientosMascota {
                     <strong>Mes {{ prioritario.mes_programado }}</strong>
                     <small>Fecha límite {{ formatearFecha(prioritario.fecha_limite) }}</small>
                     <button class="portal-action-link" type="button" (click)="alternarFormulario(prioritario.id)">
-                      Preparar envío
+                      {{ prioritario.requiere_correccion ? 'Corregir reporte' : 'Preparar envío' }}
                     </button>
                   </aside>
                 }
@@ -93,12 +93,19 @@ interface GrupoSeguimientosMascota {
                     <span><i class="approved"></i>Aprobado</span>
                     <span><i class="review"></i>En revisión</span>
                     <span><i class="pending"></i>Pendiente</span>
+                    <span><i class="correction"></i>Corrección solicitada</span>
                     <span><i class="overdue"></i>Vencido</span>
+                    <span><i class="blocked"></i>Bloqueado</span>
                   </div>
 
                   <div class="portal-report-grid">
                     @for (reporte of grupo.reportes; track reporte.id) {
-                      <article class="portal-report-card" [class.is-active]="formularioAbierto() === reporte.id">
+                      <article
+                        class="portal-report-card"
+                        [class.is-active]="formularioAbierto() === reporte.id"
+                        [class.esta-bloqueado]="reporte.esta_bloqueado"
+                        [class.requiere-correccion]="reporte.requiere_correccion"
+                      >
                         <div class="portal-report-card-heading">
                           <span class="portal-report-number">{{ reporte.numero_reporte }}</span>
                           <span class="portal-report-indicator" [attr.data-state]="claseEstado(reporte)" aria-hidden="true"></span>
@@ -107,22 +114,32 @@ interface GrupoSeguimientosMascota {
                           <h4>Mes {{ reporte.mes_programado }}</h4>
                           <span>{{ formatearFecha(reporte.fecha_limite) }}</span>
                         </div>
-                        <span class="portal-badge" [class]="claseEstado(reporte)">{{ reporte.estado }}</span>
-                        @if (reporte.retroalimentacion) {
+                        <span class="portal-badge" [class]="claseEstado(reporte)">{{ etiquetaEstado(reporte) }}</span>
+                        @if (reporte.requiere_correccion) {
+                          <p class="portal-report-alert">
+                            <strong>Corrección solicitada:</strong> {{ reporte.retroalimentacion }}
+                          </p>
+                        } @else if (reporte.retroalimentacion) {
                           <p class="portal-report-detail"><strong>Mensaje:</strong> {{ reporte.retroalimentacion }}</p>
                         }
                         @if (reporte.observaciones_adoptante) {
                           <p class="portal-report-detail"><strong>Tu nota:</strong> {{ reporte.observaciones_adoptante }}</p>
                         }
-                        @if (reporte.estado === 'Pendiente' || reporte.estado === 'Vencido') {
+                        @if (reporte.puede_ser_enviado) {
                           <button
                             class="portal-report-toggle"
                             type="button"
                             [attr.aria-expanded]="formularioAbierto() === reporte.id"
                             (click)="alternarFormulario(reporte.id)"
                           >
-                            {{ formularioAbierto() === reporte.id ? 'Cerrar' : 'Enviar evidencia' }}
+                            {{ formularioAbierto() === reporte.id ? 'Cerrar' : (reporte.requiere_correccion ? 'Corregir y reenviar' : 'Enviar evidencia') }}
                           </button>
+                        } @else if (reporte.esta_bloqueado) {
+                          <span class="portal-report-locked">Se habilita 10 días antes del corte</span>
+                        } @else if (reporte.estado === 'En Revisión') {
+                          <span class="portal-report-locked">Enviado · esperando revisión</span>
+                        } @else if (reporte.estado === 'Aprobado') {
+                          <span class="portal-report-locked">Aprobado</span>
                         }
                       </article>
                     }
@@ -139,7 +156,13 @@ interface GrupoSeguimientosMascota {
                         </div>
                         <button type="button" aria-label="Cerrar formulario" (click)="alternarFormulario(reporte.id)">×</button>
                       </header>
-                      <p class="portal-evidence-intro">Adjunta una foto o video, comparte un enlace y cuéntanos cómo va la adaptación.</p>
+                      <p class="portal-evidence-intro">
+                        @if (reporte.requiere_correccion) {
+                          El refugio solicitó una corrección. Ajusta la evidencia y vuelve a enviarla.
+                        } @else {
+                          Adjunta una foto o video, comparte un enlace y cuéntanos cómo va la adaptación.
+                        }
+                      </p>
                       <div class="portal-form-grid">
                         <div class="portal-field full">
                           <label [for]="'archivo-' + reporte.id">Foto o video</label>
@@ -175,7 +198,7 @@ interface GrupoSeguimientosMascota {
                         <p class="portal-message portal-error" role="alert">{{ errorEnvio() }}</p>
                       }
                       <button class="public-button portal-submit" type="submit" [disabled]="enviando()">
-                        {{ enviando() ? 'Enviando…' : 'Enviar reporte' }}
+                        {{ enviando() ? 'Enviando…' : (reporte.requiere_correccion ? 'Corregir y reenviar' : 'Enviar reporte') }}
                       </button>
                     </form>
                   } @else {
@@ -183,7 +206,7 @@ interface GrupoSeguimientosMascota {
                       <span class="portal-evidence-icon" aria-hidden="true">↑</span>
                       <p class="public-eyebrow">PLAN Y EVIDENCIAS</p>
                       <h3>Comparte cómo va su adaptación</h3>
-                      <p>Selecciona un reporte pendiente o vencido para preparar el envío de evidencias.</p>
+                      <p>Selecciona un reporte habilitado para preparar el envío de evidencias.</p>
                       <ul>
                         <li>Adjunta una foto o video.</li>
                         <li>También puedes compartir un enlace.</li>
@@ -414,6 +437,16 @@ interface GrupoSeguimientosMascota {
         background: #c64b52;
       }
 
+      .portal-status-legend i.correction,
+      .portal-report-indicator[data-state='correction'] {
+        background: #d97706;
+      }
+
+      .portal-status-legend i.blocked,
+      .portal-report-indicator[data-state='blocked'] {
+        background: #b8bfbd;
+      }
+
       .portal-report-grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
@@ -437,6 +470,35 @@ interface GrupoSeguimientosMascota {
       .portal-report-card.is-active {
         border-color: var(--public-green);
         box-shadow: 0 0 0 2px rgb(22 124 108 / 10%);
+      }
+
+      .portal-report-card.esta-bloqueado {
+        border-style: dashed;
+        background: #f3f5f4;
+        opacity: 0.72;
+      }
+
+      .portal-report-card.requiere-correccion {
+        border-color: #d97706;
+        box-shadow: 0 0 0 2px rgb(217 119 6 / 12%);
+      }
+
+      .portal-report-alert {
+        margin: 0;
+        padding: 7px 8px;
+        border-left: 3px solid #d97706;
+        border-radius: 6px;
+        background: #fff7ed;
+        color: #8a4b08;
+        font-size: 10px;
+        line-height: 1.45;
+      }
+
+      .portal-report-locked {
+        margin-top: auto;
+        color: var(--public-muted);
+        font-size: 10px;
+        font-style: italic;
       }
 
       .portal-report-card-heading {
@@ -489,6 +551,10 @@ interface GrupoSeguimientosMascota {
 
       .portal-report-card .portal-badge.overdue {
         color: #923d37;
+      }
+
+      .portal-report-card .portal-badge.correction {
+        color: #9a5b00;
       }
 
       .portal-report-detail {
@@ -717,6 +783,11 @@ export class PostAdopcionComponent implements OnInit {
   }
 
   alternarFormulario(id: number): void {
+    const reporte = this.reportes().find((item) => item.id === id);
+    if (reporte && !reporte.puede_ser_enviado) {
+      this.errorEnvio.set(reporte.mensaje_habilitacion);
+      return;
+    }
     this.formularioAbierto.set(this.formularioAbierto() === id ? null : id);
     this.url = '';
     this.observaciones = '';
@@ -734,9 +805,7 @@ export class PostAdopcionComponent implements OnInit {
   }
 
   reportePrioritario(grupo: GrupoSeguimientosMascota): Seguimiento | undefined {
-    return grupo.reportes.find(
-      (reporte) => reporte.estado === 'Pendiente' || reporte.estado === 'Vencido',
-    );
+    return grupo.reportes.find((reporte) => reporte.puede_ser_enviado);
   }
 
   reporteFormulario(grupo: GrupoSeguimientosMascota): Seguimiento | undefined {
@@ -748,6 +817,14 @@ export class PostAdopcionComponent implements OnInit {
   }
 
   enviarEvidencia(reporte: Seguimiento): void {
+    if (!reporte.puede_ser_enviado) {
+      this.errorEnvio.set(
+        reporte.estado === 'En Revisión' || reporte.estado === 'Aprobado'
+          ? 'Este reporte ya fue enviado y no se puede editar.'
+          : reporte.mensaje_habilitacion,
+      );
+      return;
+    }
     if (!this.archivo && !this.url.trim()) {
       this.errorEnvio.set('Adjunta un archivo o pega un enlace para enviar el reporte.');
       return;
@@ -784,7 +861,13 @@ export class PostAdopcionComponent implements OnInit {
     return new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium' }).format(new Date(fecha));
   }
 
+  etiquetaEstado(reporte: Seguimiento): string {
+    return reporte.estado === 'Correccion' ? 'Corrección' : reporte.estado;
+  }
+
   claseEstado(reporte: Seguimiento): string {
+    if (reporte.esta_bloqueado) return 'blocked';
+    if (reporte.requiere_correccion) return 'correction';
     if (reporte.estado === 'Aprobado') return 'approved';
     if (reporte.estado === 'En Revisión') return 'review';
     if (reporte.estado === 'Vencido' || reporte.semaforo === 'rojo') return 'overdue';

@@ -69,9 +69,10 @@
 .process-step-card {
   min-height: 230px;
   padding: 22px;
-  border: 1px solid var(--public-line);
+  border: 1px solid #116557;
   border-radius: 12px;
-  background: #fff;
+  color: #fff;
+  background: var(--public-green);
 }
 
 .process-step-top {
@@ -105,7 +106,7 @@
 
 .process-step-card p {
   margin: 0;
-  color: var(--public-muted);
+  color: #e4f4ef;
   font-size: 13px;
   line-height: 1.7;
 }
@@ -183,6 +184,12 @@
 
 .process-questions .public-heading {
   margin-bottom: 10px;
+}
+
+.process-questions .public-button.secondary {
+  border-color: #c5e0d5;
+  color: var(--public-green);
+  background: #e8f4ee;
 }
 
 @media (max-width: 900px) {

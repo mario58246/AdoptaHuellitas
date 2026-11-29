@@ -31,10 +31,10 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  border: 1px solid var(--public-line);
+  border: 1px solid #c5e0d5;
   border-radius: 9px;
   color: #7e908b;
-  background: #fff;
+  background: #e8f4ee;
 }
 
 .catalog-search > span {
@@ -67,10 +67,10 @@
 .catalog-species button {
   min-height: 36px;
   padding-inline: 13px;
-  border: 1px solid var(--public-line);
+  border: 1px solid #c5e0d5;
   border-radius: 7px;
   color: var(--public-muted);
-  background: #fff;
+  background: #e8f4ee;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -95,10 +95,10 @@
 .catalog-size select {
   min-height: 36px;
   padding: 0 28px 0 10px;
-  border: 1px solid var(--public-line);
+  border: 1px solid #c5e0d5;
   border-radius: 7px;
   color: var(--public-ink);
-  background: #fff;
+  background: #e8f4ee;
   font-size: 12px;
 }
 
@@ -118,9 +118,10 @@
 .catalog-card {
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--public-line);
+  border: 1px solid #116557;
   border-radius: 12px;
-  background: #fff;
+  color: #fff;
+  background: var(--public-green);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -188,14 +189,14 @@
 }
 
 .catalog-name-row > span {
-  color: var(--public-muted);
+  color: #e4f4ef;
   font-size: 11px;
   white-space: nowrap;
 }
 
 .catalog-meta {
   margin: 8px 0 11px;
-  color: var(--public-green);
+  color: #c8e7df;
   font-size: 12px;
   font-weight: 700;
 }
@@ -203,7 +204,7 @@
 .catalog-story {
   min-height: 63px;
   margin: 0 0 15px;
-  color: var(--public-muted);
+  color: #e4f4ef;
   font-size: 13px;
   line-height: 1.65;
 }
@@ -212,16 +213,17 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--public-green);
+  color: #fff;
   font-size: 12px;
   font-weight: 700;
 }
 
 .catalog-message {
   padding: 40px 20px;
-  border: 1px dashed #b6cdc4;
+  border: 1px dashed rgb(255 255 255 / 42%);
   border-radius: 10px;
-  color: var(--public-muted);
+  color: #fff;
+  background: var(--public-green);
   text-align: center;
   font-size: 14px;
 }
@@ -229,6 +231,7 @@
 .catalog-error {
   border-color: #e9b5b0;
   color: #9f3c35;
+  background: #fff0ee;
 }
 
 .catalog-note {

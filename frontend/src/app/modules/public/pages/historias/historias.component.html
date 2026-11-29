@@ -4,7 +4,7 @@
       <p class="public-eyebrow">CADA ADOPCIÓN ABRE UN CAPÍTULO</p>
       <h1 class="public-heading">Historias que nos recuerdan por qué</h1>
       <p class="public-lead">
-        Un encuentro puede cambiar dos vidas. Estas historias de muestra reflejan los nuevos comienzos que queremos acompañar.
+        Un encuentro puede cambiar dos vidas. Conoce los nuevos comienzos que queremos acompañar.
       </p>
     </div>
   </section>
@@ -18,7 +18,27 @@
       <p class="public-lead">La confianza se construye con tiempo, cuidado y una familia dispuesta a abrir su hogar.</p>
     </div>
 
+    @if (errorCarga()) {
+      <p class="story-load-message" role="status">{{ errorCarga() }}</p>
+    }
+
     <div class="stories-grid">
+      @for (historia of historiasPublicadas(); track historia.id; let indice = $index) {
+        <article class="story-card" [class]="indice % 2 === 0 ? 'story-green' : 'story-gold'">
+          @if (historia.imagen_display) {
+            <img [src]="historia.imagen_display" [alt]="'Foto de ' + historia.nombre_mascota" loading="lazy" />
+          } @else {
+            <div class="story-placeholder" aria-hidden="true">🐾</div>
+          }
+          <div class="story-copy">
+            <span class="story-tag">NUEVO COMIENZO</span>
+            <p class="story-pet">Una historia de {{ historia.nombre_mascota }}</p>
+            <h2>{{ historia.titulo }}</h2>
+            <p>{{ historia.relato }}</p>
+            <span class="story-name">Compartida por su familia <span aria-hidden="true">♡</span></span>
+          </div>
+        </article>
+      }
       @for (historia of historias; track historia.nombre) {
         <article class="story-card" [class]="historia.estilo">
           <img [src]="historia.imagen" [alt]="'Historia de ' + historia.nombre" loading="lazy" />
@@ -33,8 +53,93 @@
       }
     </div>
 
+    @if (auth.isLoggedIn() && !auth.isAdmin()) {
+      <section class="story-submit-card" aria-labelledby="story-submit-title">
+        <div>
+          <p class="public-eyebrow">COMPARTE TU EXPERIENCIA</p>
+          <h2 id="story-submit-title">¿Ya adoptaste? Cuenta su historia</h2>
+          <p>
+            El refugio revisará tu relato antes de publicarlo. No mostraremos tus datos personales.
+          </p>
+        </div>
+        <form class="story-submit-form" (ngSubmit)="enviarHistoria()">
+          <label>
+            Título
+            <input
+              name="titulo"
+              [(ngModel)]="titulo"
+              maxlength="100"
+              required
+              placeholder="Un nuevo comienzo"
+            />
+          </label>
+          <label>
+            Nombre de tu mascota
+            <input
+              name="nombreMascota"
+              [(ngModel)]="nombreMascota"
+              maxlength="80"
+              required
+              placeholder="Luna"
+            />
+          </label>
+          <label class="story-field-wide">
+            Su historia
+            <textarea
+              name="relato"
+              [(ngModel)]="relato"
+              minlength="30"
+              maxlength="2000"
+              required
+              placeholder="Cuéntanos cómo fue su llegada y cómo va su vida en familia..."
+            ></textarea>
+          </label>
+          <label class="story-field-wide">
+            Una foto (opcional, máximo 5 MB)
+            <input
+              #inputImagen
+              type="file"
+              accept="image/*"
+              (change)="seleccionarImagen($event)"
+            />
+          </label>
+          @if (errorEnvio()) {
+            <p class="story-form-message error" role="alert">{{ errorEnvio() }}</p>
+          }
+          @if (mensajeEnvio()) {
+            <p class="story-form-message success" role="status">{{ mensajeEnvio() }}</p>
+          }
+          <button class="public-button story-submit-button" type="submit" [disabled]="enviando()">
+            {{ enviando() ? 'Enviando…' : 'Enviar historia para revisión' }}
+          </button>
+        </form>
+
+        @if (misHistorias().length) {
+          <div class="story-submissions">
+            <h3>Mis historias enviadas</h3>
+            @for (historia of misHistorias(); track historia.id) {
+              <article class="story-submission">
+                <div>
+                  <strong>{{ historia.titulo }}</strong>
+                  <span>{{ historia.nombre_mascota }}</span>
+                </div>
+                <span
+                  class="story-status"
+                  [class.pendiente]="historia.estado === 'Pendiente'"
+                  [class.publicada]="historia.estado === 'Publicada'"
+                  [class.rechazada]="historia.estado === 'Rechazada'"
+                >
+                  {{ historia.estado }}
+                </span>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    }
+
     <p class="stories-disclaimer">
-      Historias e imágenes ilustrativas de ejemplo. Se reemplazarán por testimonios reales con autorización de sus familias.
+      Las historias de familias adoptantes se publican después de la revisión del refugio. Las historias de muestra son ilustrativas.
     </p>
   </section>
 

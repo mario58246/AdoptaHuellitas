@@ -277,3 +277,37 @@ class SeguimientoPostAdopcion(models.Model):
         if self.fecha_limite < timezone.localdate():
             return "rojo"
         return "amarillo"
+
+
+class HistoriaAdopcion(models.Model):
+    """Testimonio enviado por un adoptante y publicado tras revisión del refugio."""
+
+    class EstadoHistoria(models.TextChoices):
+        PENDIENTE = "Pendiente", "Pendiente"
+        PUBLICADA = "Publicada", "Publicada"
+        RECHAZADA = "Rechazada", "Rechazada"
+
+    autor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="historias_adopcion",
+    )
+    titulo = models.CharField(max_length=100)
+    nombre_mascota = models.CharField(max_length=80)
+    relato = models.TextField(max_length=2000)
+    imagen = models.ImageField(upload_to="historias/", blank=True, null=True)
+    estado = models.CharField(
+        max_length=10,
+        choices=EstadoHistoria.choices,
+        default=EstadoHistoria.PENDIENTE,
+    )
+    creado_en = models.DateTimeField(auto_now_add=True)
+    fecha_publicacion = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Historia de adopción"
+        verbose_name_plural = "Historias de adopción"
+        ordering = ["-creado_en"]
+
+    def __str__(self):
+        return f"{self.nombre_mascota}: {self.titulo}"

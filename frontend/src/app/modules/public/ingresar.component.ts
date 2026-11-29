@@ -26,14 +26,12 @@ import { RouterLink } from '@angular/router';
           <article class="ingresar-card">
             <span class="ingresar-icono" aria-hidden="true">🐾</span>
             <h2>Soy adoptante</h2>
-            <p>El portal para enviar solicitudes y seguir una adopción estará disponible próximamente.</p>
+            <p>Ingresa o crea una cuenta para iniciar tu proceso de adopción.</p>
             <div class="ingresar-acciones">
-              <button type="button" class="ingresar-btn" disabled>Ingresar</button>
-              <button type="button" class="ingresar-btn outline" disabled>Crear cuenta</button>
+              <a class="ingresar-btn" routerLink="/adoptante/ingresar">Ingresar</a>
+              <a class="ingresar-btn outline" routerLink="/adoptante/registro">Crear cuenta</a>
             </div>
-            <p class="ingresar-nota">
-              El portal del adoptante lo está terminando Mario. Ya estará disponible aquí.
-            </p>
+            <p class="ingresar-nota">Tu cuenta te permitirá gestionar solicitudes y consultar su estado.</p>
           </article>
 
           <article class="ingresar-card admin">
@@ -57,7 +55,7 @@ import { RouterLink } from '@angular/router';
   `,
   styles: [
     `
-      .ingresar-page { min-height: 100vh; display: flex; flex-direction: column; background: linear-gradient(160deg, #eef7f2 0%, #f8fbfa 45%, #e6f1ec 100%); color: #17332c; font-family: inherit; }
+      .ingresar-page { min-height: 100vh; display: flex; flex-direction: column; background: linear-gradient(160deg, #fff4e8 0%, #fffaf4 45%, #eaf6f1 100%); color: #17332c; font-family: inherit; }
       .ingresar-topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px clamp(20px, 6vw, 70px); border-bottom: 1px solid rgba(23,51,44,.08); }
       .ingresar-brand { display: inline-flex; align-items: center; gap: 10px; color: #17332c; text-decoration: none; font-size: 17px; }
       .ingresar-brand img { width: 42px; height: 42px; object-fit: contain; }
@@ -68,18 +66,19 @@ import { RouterLink } from '@angular/router';
       .ingresar-hero h1 { margin: 0; font-size: clamp(30px, 5vw, 46px); line-height: 1.12; }
       .ingresar-lead { max-width: 620px; margin: 16px auto 38px; color: #667975; font-size: 15px; line-height: 1.7; }
       .ingresar-opciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; text-align: left; }
-      .ingresar-card { padding: 30px; border: 1px solid rgba(255,255,255,.9); border-radius: 20px; background: rgba(255,255,255,.68); box-shadow: 0 18px 50px rgba(29,73,60,.10); backdrop-filter: blur(14px); }
-      .ingresar-card.admin { border-color: rgba(63,122,104,.32); }
-      .ingresar-icono { display: inline-grid; place-items: center; width: 50px; height: 50px; border-radius: 15px; background: #e3f2ea; font-size: 24px; }
-      .ingresar-card.admin .ingresar-icono { background: #dceaf7; }
+      .ingresar-card { padding: 30px; border: 1px solid rgba(255,255,255,.28); border-radius: 20px; color: #fff; background: var(--public-green); box-shadow: 0 18px 50px rgba(29,73,60,.10); backdrop-filter: blur(14px); }
+      .ingresar-card.admin { border-color: rgba(255,255,255,.28); }
+      .ingresar-icono { display: inline-grid; place-items: center; width: 50px; height: 50px; border-radius: 15px; background: rgba(255,255,255,.16); font-size: 24px; }
+      .ingresar-card.admin .ingresar-icono { background: rgba(255,255,255,.16); }
       .ingresar-card h2 { margin: 18px 0 8px; font-size: 22px; }
-      .ingresar-card p { margin: 0; color: #667975; font-size: 14px; line-height: 1.6; }
+      .ingresar-card p { margin: 0; color: #e4f4ef; font-size: 14px; line-height: 1.6; }
       .ingresar-acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
-      .ingresar-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 0 18px; border: 1px solid #17332c; border-radius: 9px; background: #17332c; color: #fff; font: inherit; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; }
-      .ingresar-btn.outline { background: transparent; color: #17332c; }
-      .ingresar-btn.primary { background: #2f8f6b; border-color: #2f8f6b; }
+      .ingresar-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 0 18px; border: 1px solid var(--public-purple); border-radius: 9px; background: var(--public-purple); color: #fff; font: inherit; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; }
+      .ingresar-btn:hover { background: var(--public-purple-hover); border-color: var(--public-purple-hover); }
+      .ingresar-btn.outline { border-color: #c5e0d5; background: #e8f4ee; color: var(--public-green); }
+      .ingresar-btn.primary { background: var(--public-purple); border-color: var(--public-purple); }
       .ingresar-btn:disabled { opacity: .45; cursor: not-allowed; }
-      .ingresar-nota { margin-top: 16px !important; font-size: 12px !important; color: #8a9995 !important; }
+      .ingresar-nota { margin-top: 16px !important; font-size: 12px !important; color: #c8e7df !important; }
       .ingresar-footer { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 22px; padding: 20px; border-top: 1px solid rgba(23,51,44,.08); color: #667975; font-size: 12px; }
       @media (max-width: 720px) {
         .ingresar-opciones { grid-template-columns: 1fr; }

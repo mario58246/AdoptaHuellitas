@@ -3,18 +3,18 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: #fff;
+  background: var(--public-warm-surface);
 }
 
 .public-header {
-  height: 78px;
-  padding-inline: clamp(20px, 5vw, 76px);
+  min-height: 85px;
+  padding-inline: clamp(20px, 4vw, 56px);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 28px;
-  border-bottom: 1px solid var(--public-line);
-  background: #fff;
+  border-bottom: 1px solid rgb(255 255 255 / 12%);
+  background: #17312e;
   position: relative;
   z-index: 5;
 }
@@ -23,7 +23,7 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: var(--public-ink);
+  color: #fff;
   font: 700 18px/1 'Franklin Gothic Medium', 'Trebuchet MS', sans-serif;
   white-space: nowrap;
 }
@@ -50,14 +50,14 @@
   display: inline-flex;
   align-items: center;
   position: relative;
-  color: var(--public-muted);
+  color: #eafbf5;
   font-size: 13px;
   transition: color 0.18s ease;
 }
 
 .public-nav a:hover,
 .public-nav a.active {
-  color: var(--public-green);
+  color: #fff;
 }
 
 .public-nav a.active {
@@ -72,14 +72,27 @@
   bottom: 0;
   left: 0;
   border-radius: 3px 3px 0 0;
-  background: var(--public-green);
+  background: var(--public-purple);
 }
 
 .public-login {
-  color: var(--public-green);
+  min-height: 42px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 10px;
+  color: #fff;
+  background: var(--public-purple);
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
+  transition: filter 0.18s ease, transform 0.18s ease;
+}
+
+.public-login:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  background: var(--public-purple-hover);
 }
 
 .public-menu-toggle {
@@ -169,15 +182,15 @@
     flex-direction: column;
     justify-content: center;
     gap: 5px;
-    border: 1px solid var(--public-line);
+    border: 1px solid rgb(255 255 255 / 25%);
     border-radius: 8px;
-    background: #fff;
+    background: transparent;
   }
 
   .public-menu-toggle span {
     width: 18px;
     height: 2px;
-    background: var(--public-ink);
+    background: #fff;
   }
 
   .public-nav {
@@ -191,8 +204,8 @@
     flex-direction: column;
     align-items: stretch;
     gap: 0;
-    border-bottom: 1px solid var(--public-line);
-    background: #fff;
+    border-bottom: 1px solid rgb(255 255 255 / 12%);
+    background: #17312e;
     box-shadow: 0 14px 20px rgb(16 40 37 / 8%);
   }
 

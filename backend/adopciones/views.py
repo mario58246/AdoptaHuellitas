@@ -2,23 +2,47 @@ from django.utils import timezone
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
-from rest_framework.permissions import IsAdminUser, IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 
 from .models import (
     EstadoAdopcion,
+    HistoriaAdopcion,
     HistorialMedico,
     MascotaRescatada,
     SeguimientoPostAdopcion,
     SolicitudAdopcion,
 )
 from .serializers import (
+    HistoriaAdopcionSerializer,
     HistorialMedicoSerializer,
     MascotaRescatadaSerializer,
+    RegistroAdoptanteSerializer,
     SeguimientoPostAdopcionSerializer,
     SolicitudAdopcionSerializer,
 )
 from .services import aprobar_solicitud, purgar_bajas_vencidas, rechazar_solicitud
+
+
+class RegistroAdoptanteView(viewsets.GenericViewSet):
+    serializer_class = RegistroAdoptanteSerializer
+    permission_classes = [AllowAny]
+    http_method_names = ["post", "options"]
+
+    def create(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        usuario = serializer.save()
+        return Response(
+            {
+                "id": usuario.pk,
+                "username": usuario.get_username(),
+                "email": usuario.email,
+                "first_name": usuario.first_name,
+                "last_name": usuario.last_name,
+            },
+            status=201,
+        )
 
 
 class MascotaViewSet(viewsets.ModelViewSet):
@@ -76,6 +100,50 @@ class HistorialMedicoViewSet(viewsets.ModelViewSet):
         if self.action in {"list", "retrieve"}:
             return []
         return [IsAdminUser()]
+
+
+class HistoriaAdopcionViewSet(viewsets.ModelViewSet):
+    serializer_class = HistoriaAdopcionSerializer
+    queryset = HistoriaAdopcion.objects.all()
+    http_method_names = ["get", "post", "head", "options"]
+
+    def get_queryset(self):
+        queryset = HistoriaAdopcion.objects.all()
+        if self.request.user.is_staff:
+            return queryset
+        return queryset.filter(estado=HistoriaAdopcion.EstadoHistoria.PUBLICADA)
+
+    def get_permissions(self):
+        if self.action in {"list", "retrieve"}:
+            return [AllowAny()]
+        if self.action in {"create", "mis_historias"}:
+            return [IsAuthenticated()]
+        return [IsAdminUser()]
+
+    def perform_create(self, serializer):
+        serializer.save(autor=self.request.user)
+
+    @action(detail=False, methods=["get"], url_path="mis-historias")
+    def mis_historias(self, request):
+        queryset = HistoriaAdopcion.objects.filter(autor=request.user)
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data)
+
+    @action(detail=True, methods=["post"])
+    def aprobar(self, request, pk=None):
+        historia = self.get_object()
+        historia.estado = HistoriaAdopcion.EstadoHistoria.PUBLICADA
+        historia.fecha_publicacion = timezone.now()
+        historia.save(update_fields=["estado", "fecha_publicacion"])
+        return Response(self.get_serializer(historia).data)
+
+    @action(detail=True, methods=["post"])
+    def rechazar(self, request, pk=None):
+        historia = self.get_object()
+        historia.estado = HistoriaAdopcion.EstadoHistoria.RECHAZADA
+        historia.fecha_publicacion = None
+        historia.save(update_fields=["estado", "fecha_publicacion"])
+        return Response(self.get_serializer(historia).data)
 
 
 class SolicitudAdopcionViewSet(viewsets.ModelViewSet):

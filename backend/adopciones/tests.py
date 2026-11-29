@@ -76,6 +76,47 @@ class ReglasNegocioTests(TestCase):
             reportes.get(numero_reporte=15).semaforo, "amarillo"
         )
 
+    def _crear_reporte_aprobado(self, dias_para_corte=30):
+        self.solicitud.estado_solicitud = SolicitudAdopcion.EstadoSolicitud.APROBADA
+        self.solicitud.save(update_fields=["estado_solicitud"])
+        return SeguimientoPostAdopcion.objects.create(
+            solicitud=self.solicitud,
+            mascota=self.mascota,
+            numero_reporte=1,
+            mes_programado=1,
+            fecha_limite=timezone.localdate() + timedelta(days=dias_para_corte),
+        )
+
+    def test_reporte_bloqueado_hasta_diez_dias_antes_del_corte(self):
+        reporte = self._crear_reporte_aprobado(dias_para_corte=30)
+
+        self.assertTrue(reporte.esta_bloqueado)
+        self.assertFalse(reporte.ventana_habilitada)
+        self.assertFalse(reporte.puede_ser_enviado)
+
+        reporte.fecha_limite = timezone.localdate() + timedelta(days=10)
+        self.assertTrue(reporte.ventana_habilitada)
+        self.assertTrue(reporte.puede_ser_enviado)
+        self.assertFalse(reporte.esta_bloqueado)
+
+    def test_reporte_enviado_no_editable_y_correccion_si(self):
+        reporte = self._crear_reporte_aprobado(dias_para_corte=1)
+        reporte.estado = SeguimientoPostAdopcion.EstadoReporte.EN_REVISION
+        self.assertFalse(reporte.puede_ser_enviado)
+
+        reporte.estado = SeguimientoPostAdopcion.EstadoReporte.APROBADO
+        self.assertFalse(reporte.puede_ser_enviado)
+
+        reporte.estado = SeguimientoPostAdopcion.EstadoReporte.CORRECCION
+        reporte.fecha_limite = timezone.localdate() + timedelta(days=60)
+        self.assertTrue(reporte.requiere_correccion)
+        self.assertTrue(reporte.puede_ser_enviado)
+
+    def test_adoptante_nombre_y_mensaje_de_habilitacion(self):
+        reporte = self._crear_reporte_aprobado()
+        self.assertEqual(reporte.adoptante_nombre, "Angie Galindez")
+        self.assertIn("10 días antes", reporte.mensaje_habilitacion)
+
 
 class MascotasDemoCommandTests(TestCase):
     def test_command_adds_demo_pets_once_without_duplicates(self):

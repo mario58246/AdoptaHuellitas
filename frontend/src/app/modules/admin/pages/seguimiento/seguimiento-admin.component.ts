@@ -8,6 +8,7 @@ import { adminConfirmStyles, adminStyles } from '../../admin.styles';
 interface Grupo {
   solicitud: number;
   mascota: string;
+  adoptante: string;
   reportes: Seguimiento[];
 }
 
@@ -26,6 +27,7 @@ interface Grupo {
         <option value="azul">Azul · en revisión</option>
         <option value="amarillo">Amarillo · pendiente</option>
         <option value="rojo">Rojo · vencido</option>
+        <option value="correccion">Corrección solicitada</option>
       </select>
     </div>
 
@@ -43,8 +45,11 @@ interface Grupo {
     @for (grupo of grupos; track grupo.solicitud) {
       <article class="adm-card">
         <div class="adm-card-head">
-          <h2 class="adm-title" style="font-size:16px">Solicitud #{{ grupo.solicitud }} · {{ grupo.mascota }}</h2>
-          <span class="adm-badge gris">{{ grupo.reportes.length }} reportes</span>
+          <h2 class="adm-title" style="font-size:16px">
+            Solicitud #{{ grupo.solicitud }} · {{ grupo.mascota }}
+            <small class="adm-adoptante">Adoptante: {{ grupo.adoptante }}</small>
+          </h2>
+          <span class="adm-badge gris">{{ grupo.reportes.length }} reportes enviados</span>
         </div>
         <div class="adm-table-wrap" style="margin-top:14px">
           <table class="adm-table">
@@ -57,7 +62,12 @@ interface Grupo {
                   <td><strong>{{ r.numero_reporte }}</strong></td>
                   <td>{{ r.mes_programado }}</td>
                   <td>{{ r.fecha_limite | date:'dd/MM/yy' }}</td>
-                  <td>{{ r.estado }}</td>
+                  <td>
+                    {{ etiquetaEstado(r.estado) }}
+                    @if (r.requiere_correccion) {
+                      <span class="adm-badge correccion">Corrección pendiente</span>
+                    }
+                  </td>
                   <td><span class="adm-badge" [class]="r.semaforo"><span class="adm-dot" [class]="r.semaforo"></span>{{ r.semaforo }}</span></td>
                   <td>
                     @if (r.evidencia_display) {
@@ -81,7 +91,7 @@ interface Grupo {
         </div>
       </article>
     } @empty {
-      <div class="adm-card adm-vacio">No hay reportes de seguimiento todavía. Aprobá una solicitud para generarlos.</div>
+      <div class="adm-card adm-vacio">No hay reportes enviados todavía. La bandeja muestra solo las evidencias que el adoptante ya cargó.</div>
     }
 
     @if (pendiente) {
@@ -115,7 +125,27 @@ interface Grupo {
       </div>
     }
   `,
-  styles: [adminStyles, adminConfirmStyles],
+  styles: [
+    adminStyles,
+    adminConfirmStyles,
+    `
+      .adm-adoptante {
+        display: block;
+        margin-top: 4px;
+        color: #667975;
+        font-size: 12px;
+        font-weight: 500;
+      }
+      .adm-badge.correccion {
+        margin-left: 6px;
+        background: #fff1d6;
+        color: #9a5b00;
+      }
+      .adm-dot.correccion {
+        background: #d97706;
+      }
+    `,
+  ],
 })
 export class SeguimientoAdminComponent implements OnInit {
   private readonly api = inject(ApiService);
@@ -139,10 +169,14 @@ export class SeguimientoAdminComponent implements OnInit {
       { color: 'azul', etiqueta: 'En revisión' },
       { color: 'amarillo', etiqueta: 'Pendientes' },
       { color: 'rojo', etiqueta: 'Vencidos' },
+      { color: 'correccion', etiqueta: 'Correcciones' },
     ];
     return datos.map((d) => ({
       ...d,
-      total: this.reportes.filter((r) => r.semaforo === d.color).length,
+      total:
+        d.color === 'correccion'
+          ? this.reportes.filter((r) => r.requiere_correccion).length
+          : this.reportes.filter((r) => r.semaforo === d.color).length,
     }));
   }
 
@@ -161,9 +195,11 @@ export class SeguimientoAdminComponent implements OnInit {
   }
 
   filtrar(): void {
-    const filtrados = this.filtro
-      ? this.reportes.filter((r) => r.semaforo === this.filtro)
-      : this.reportes;
+    const filtrados = !this.filtro
+      ? this.reportes
+      : this.filtro === 'correccion'
+        ? this.reportes.filter((r) => r.requiere_correccion)
+        : this.reportes.filter((r) => r.semaforo === this.filtro);
 
     const mapa = new Map<number, Grupo>();
     filtrados.forEach((reporte) => {
@@ -171,6 +207,7 @@ export class SeguimientoAdminComponent implements OnInit {
         mapa.set(reporte.solicitud, {
           solicitud: reporte.solicitud,
           mascota: reporte.mascota_nombre,
+          adoptante: reporte.adoptante_nombre,
           reportes: [],
         });
       }
@@ -184,6 +221,10 @@ export class SeguimientoAdminComponent implements OnInit {
     this.retroalimentacion = aprobar ? '¡Excelente seguimiento!' : '';
     this.error = '';
     this.cdr.markForCheck();
+  }
+
+  etiquetaEstado(estado: string): string {
+    return estado === 'Correccion' ? 'Corrección' : estado;
   }
 
   cerrarModal(): void {

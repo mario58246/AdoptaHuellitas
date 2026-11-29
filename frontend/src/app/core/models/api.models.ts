@@ -2,7 +2,12 @@ export type Especie = 'Perro' | 'Gato' | 'Otro';
 export type Tamano = 'Pequeño' | 'Mediano' | 'Grande';
 export type EstadoAdopcion = 'Disponible' | 'En Proceso' | 'Adoptado' | 'Fallecido';
 export type EstadoSolicitud = 'Pendiente' | 'En Revisión' | 'Aprobada' | 'Rechazada';
-export type EstadoReporte = 'Pendiente' | 'En Revisión' | 'Aprobado' | 'Vencido';
+export type EstadoReporte =
+  | 'Pendiente'
+  | 'En Revisión'
+  | 'Aprobado'
+  | 'Correccion'
+  | 'Vencido';
 export type EstadoHistoria = 'Pendiente' | 'Publicada' | 'Rechazada' | 'Retirada';
 export type Semaforo = 'verde' | 'azul' | 'amarillo' | 'rojo';
 
@@ -100,6 +105,7 @@ export interface Seguimiento {
   solicitud: number;
   mascota: number;
   mascota_nombre: string;
+  adoptante_nombre: string;
   numero_reporte: number;
   mes_programado: number;
   fecha_limite: string;
@@ -109,6 +115,11 @@ export interface Seguimiento {
   observaciones_adoptante: string;
   estado: EstadoReporte;
   semaforo: Semaforo;
+  ventana_habilitada: boolean;
+  puede_ser_enviado: boolean;
+  esta_bloqueado: boolean;
+  requiere_correccion: boolean;
+  mensaje_habilitacion: string;
   fecha_envio: string | null;
   fecha_revision: string | null;
   retroalimentacion: string;

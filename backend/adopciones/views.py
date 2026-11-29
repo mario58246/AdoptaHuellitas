@@ -246,7 +246,8 @@ class SeguimientoPostAdopcionViewSet(viewsets.ModelViewSet):
         if not user.is_authenticated:
             return queryset.none()
         if user.is_staff:
-            return queryset
+            # La bandeja del refugio solo muestra evidencias ya enviadas.
+            return queryset.filter(fecha_envio__isnull=False)
         return queryset.filter(solicitud__adoptante=user)
 
     def get_permissions(self):
@@ -263,6 +264,16 @@ class SeguimientoPostAdopcionViewSet(viewsets.ModelViewSet):
         ):
             raise PermissionDenied("Este reporte pertenece a otro adoptante.")
 
+        if not reporte.puede_ser_enviado:
+            if not reporte.adopcion_aprobada:
+                raise ValidationError("La adopción aún no ha sido aprobada por el refugio.")
+            if not reporte.ventana_habilitada:
+                raise ValidationError(reporte.mensaje_habilitacion)
+            raise ValidationError(
+                "Este reporte ya fue enviado o aprobado; no se puede editar. "
+                "Si el refugio pidió una corrección, usa la opción Corregir."
+            )
+
         if "archivo_evidencia" in request.FILES:
             reporte.archivo_evidencia = request.FILES["archivo_evidencia"]
         if "url_evidencia" in request.data:
@@ -276,12 +287,16 @@ class SeguimientoPostAdopcionViewSet(viewsets.ModelViewSet):
 
         reporte.estado = SeguimientoPostAdopcion.EstadoReporte.EN_REVISION
         reporte.fecha_envio = timezone.now()
+        reporte.fecha_revision = None
+        reporte.retroalimentacion = ""
         reporte.save()
         return Response(self.get_serializer(reporte).data)
 
     @action(detail=True, methods=["post"])
     def aprobar(self, request, pk=None):
         reporte = self.get_object()
+        if not reporte.fecha_envio:
+            raise ValidationError("Solo se puede aprobar un reporte que ya fue enviado.")
         reporte.estado = SeguimientoPostAdopcion.EstadoReporte.APROBADO
         reporte.fecha_revision = timezone.now()
         reporte.retroalimentacion = request.data.get("retroalimentacion", "")
@@ -291,7 +306,13 @@ class SeguimientoPostAdopcionViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"], url_path="solicitar-correccion")
     def solicitar_correccion(self, request, pk=None):
         reporte = self.get_object()
-        reporte.estado = SeguimientoPostAdopcion.EstadoReporte.PENDIENTE
-        reporte.retroalimentacion = request.data.get("retroalimentacion", "")
+        if not reporte.fecha_envio:
+            raise ValidationError("Solo se puede corregir un reporte que ya fue enviado.")
+        retroalimentacion = request.data.get("retroalimentacion", "").strip()
+        if not retroalimentacion:
+            raise ValidationError("Indica qué debe corregir el adoptante.")
+        reporte.estado = SeguimientoPostAdopcion.EstadoReporte.CORRECCION
+        reporte.fecha_revision = timezone.now()
+        reporte.retroalimentacion = retroalimentacion
         reporte.save()
         return Response(self.get_serializer(reporte).data)

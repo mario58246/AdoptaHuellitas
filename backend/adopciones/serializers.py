@@ -259,6 +259,12 @@ class SeguimientoPostAdopcionSerializer(serializers.ModelSerializer):
     semaforo = serializers.CharField(read_only=True)
     evidencia_display = serializers.CharField(read_only=True)
     mascota_nombre = serializers.CharField(source="mascota.nombre", read_only=True)
+    adoptante_nombre = serializers.CharField(read_only=True)
+    ventana_habilitada = serializers.BooleanField(read_only=True)
+    puede_ser_enviado = serializers.BooleanField(read_only=True)
+    esta_bloqueado = serializers.BooleanField(read_only=True)
+    requiere_correccion = serializers.BooleanField(read_only=True)
+    mensaje_habilitacion = serializers.CharField(read_only=True)
 
     class Meta:
         model = SeguimientoPostAdopcion
@@ -267,6 +273,7 @@ class SeguimientoPostAdopcionSerializer(serializers.ModelSerializer):
             "solicitud",
             "mascota",
             "mascota_nombre",
+            "adoptante_nombre",
             "numero_reporte",
             "mes_programado",
             "fecha_limite",
@@ -276,6 +283,11 @@ class SeguimientoPostAdopcionSerializer(serializers.ModelSerializer):
             "observaciones_adoptante",
             "estado",
             "semaforo",
+            "ventana_habilitada",
+            "puede_ser_enviado",
+            "esta_bloqueado",
+            "requiere_correccion",
+            "mensaje_habilitacion",
             "fecha_envio",
             "fecha_revision",
             "retroalimentacion",
@@ -283,10 +295,18 @@ class SeguimientoPostAdopcionSerializer(serializers.ModelSerializer):
         read_only_fields = [
             "solicitud",
             "mascota",
+            "mascota_nombre",
+            "adoptante_nombre",
             "numero_reporte",
             "mes_programado",
             "fecha_limite",
             "estado",
+            "semaforo",
+            "ventana_habilitada",
+            "puede_ser_enviado",
+            "esta_bloqueado",
+            "requiere_correccion",
+            "mensaje_habilitacion",
             "fecha_envio",
             "fecha_revision",
             "retroalimentacion",

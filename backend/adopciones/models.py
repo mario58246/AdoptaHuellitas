@@ -1,4 +1,5 @@
 import re
+from datetime import timedelta
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -212,7 +213,13 @@ class SeguimientoPostAdopcion(models.Model):
         PENDIENTE = "Pendiente", "Pendiente"
         EN_REVISION = "En Revisión", "En Revisión"
         APROBADO = "Aprobado", "Aprobado"
+        CORRECCION = "Correccion", "Corrección solicitada"
         VENCIDO = "Vencido", "Vencido"
+
+    DIAS_HABILITACION = 10
+    MENSAJE_HABILITACION = (
+        "El reporte correspondiente se habilitará 10 días antes de la fecha de corte."
+    )
 
     solicitud = models.ForeignKey(
         SolicitudAdopcion,
@@ -277,6 +284,53 @@ class SeguimientoPostAdopcion(models.Model):
         if self.fecha_limite < timezone.localdate():
             return "rojo"
         return "amarillo"
+
+    @property
+    def ventana_habilitada(self):
+        """El reporte se abre 10 días antes de la fecha límite y sigue abierto después."""
+        return timezone.localdate() >= self.fecha_limite - timedelta(
+            days=self.DIAS_HABILITACION
+        )
+
+    @property
+    def adopcion_aprobada(self):
+        return (
+            self.solicitud.estado_solicitud
+            == SolicitudAdopcion.EstadoSolicitud.APROBADA
+        )
+
+    @property
+    def puede_ser_enviado(self):
+        """Envío inicial solo en ventana; corrección solicitada puede hacerse de inmediato."""
+        if not self.adopcion_aprobada:
+            return False
+        if self.estado == self.EstadoReporte.CORRECCION:
+            return True
+        return (
+            self.ventana_habilitada
+            and self.estado == self.EstadoReporte.PENDIENTE
+        )
+
+    @property
+    def esta_bloqueado(self):
+        """Pendiente sin ventana: se muestra en gris hasta 10 días antes del corte."""
+        return (
+            self.adopcion_aprobada
+            and not self.ventana_habilitada
+            and self.estado == self.EstadoReporte.PENDIENTE
+        )
+
+    @property
+    def requiere_correccion(self):
+        return self.estado == self.EstadoReporte.CORRECCION
+
+    @property
+    def mensaje_habilitacion(self):
+        return self.MENSAJE_HABILITACION
+
+    @property
+    def adoptante_nombre(self):
+        return self.solicitud.nombre_adoptante
 
 
 class HistoriaAdopcion(models.Model):

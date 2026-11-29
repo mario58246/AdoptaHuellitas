@@ -169,6 +169,9 @@ class SolicitudAdopcion(models.Model):
         APROBADA = "Aprobada", "Aprobada"
         RECHAZADA = "Rechazada", "Rechazada"
 
+    # El adoptante solo gestiona solicitudes que aún no tienen decisión del refugio.
+    ESTADOS_EDITABLES = (EstadoSolicitud.PENDIENTE, EstadoSolicitud.EN_REVISION)
+
     mascota = models.ForeignKey(
         MascotaRescatada,
         on_delete=models.CASCADE,
@@ -210,6 +213,16 @@ class SolicitudAdopcion(models.Model):
     @property
     def recogida_coordinada(self):
         return self.recogida_contactada_en is not None
+
+    @property
+    def puede_editar_solicitud(self):
+        """Las solicitudes aprobadas o rechazadas ya no se modifican."""
+        return self.estado_solicitud in self.ESTADOS_EDITABLES
+
+    @property
+    def puede_eliminar_solicitud(self):
+        """Las solicitudes rechazadas se conservan como historial."""
+        return self.estado_solicitud in self.ESTADOS_EDITABLES
 
     @property
     def puede_coordinar_recogida(self):

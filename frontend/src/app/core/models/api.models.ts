@@ -89,6 +89,8 @@ export interface Solicitud {
   recogida_mensaje: string;
   recogida_coordinada: boolean;
   puede_coordinar_recogida: boolean;
+  puede_editar_solicitud: boolean;
+  puede_eliminar_solicitud: boolean;
 }
 
 export type SolicitudInput = Pick<

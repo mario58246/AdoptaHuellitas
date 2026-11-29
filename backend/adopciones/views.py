@@ -209,6 +209,7 @@ class SolicitudAdopcionViewSet(viewsets.ModelViewSet):
     """Postulaciones: el adoptante ve las suyas; el refugio gestiona todas."""
 
     serializer_class = SolicitudAdopcionSerializer
+    http_method_names = ["get", "post", "put", "patch", "delete", "head", "options"]
 
     def get_queryset(self):
         queryset = SolicitudAdopcion.objects.select_related("mascota", "adoptante")
@@ -232,6 +233,34 @@ class SolicitudAdopcionViewSet(viewsets.ModelViewSet):
         mascota = solicitud.mascota
         if mascota.estado_adopcion == EstadoAdopcion.DISPONIBLE:
             mascota.estado_adopcion = EstadoAdopcion.EN_PROCESO
+            mascota.save(update_fields=["estado_adopcion", "actualizado_en"])
+
+    def perform_update(self, serializer):
+        solicitud = serializer.instance
+        if not self.request.user.is_staff:
+            if solicitud.adoptante_id != self.request.user.id:
+                raise PermissionDenied("Esta solicitud pertenece a otro adoptante.")
+            if not solicitud.puede_editar_solicitud:
+                raise ValidationError(
+                    "Solo se pueden modificar solicitudes pendientes o en revisión."
+                )
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        if not self.request.user.is_staff:
+            if instance.adoptante_id != self.request.user.id:
+                raise PermissionDenied("Esta solicitud pertenece a otro adoptante.")
+            if not instance.puede_eliminar_solicitud:
+                raise ValidationError(
+                    "Las solicitudes aprobadas o rechazadas no se pueden eliminar."
+                )
+        mascota = instance.mascota
+        instance.delete()
+        quedan_activas = mascota.solicitudes.filter(
+            estado_solicitud__in=SolicitudAdopcion.ESTADOS_EDITABLES
+        ).exists()
+        if mascota.estado_adopcion == EstadoAdopcion.EN_PROCESO and not quedan_activas:
+            mascota.estado_adopcion = EstadoAdopcion.DISPONIBLE
             mascota.save(update_fields=["estado_adopcion", "actualizado_en"])
 
     @action(detail=True, methods=["post"], permission_classes=[IsAdminUser])

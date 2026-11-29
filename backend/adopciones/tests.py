@@ -665,3 +665,149 @@ class RecogidaEdicionHistoriaTests(TestCase):
 
         self.client.force_authenticate(None)
         self.assertFalse(self.client.get("/api/historias/").data)
+
+
+class GestionSolicitudesAdoptanteTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.adoptante = get_user_model().objects.create_user(
+            username="adoptante-gestion", password="clave-segura-123"
+        )
+        self.otro = get_user_model().objects.create_user(
+            username="otro-gestion", password="clave-segura-123"
+        )
+        self.mascota = MascotaRescatada.objects.create(
+            nombre="Bruno",
+            especie="Perro",
+            edad_aproximada_meses=24,
+            tamaño="Mediano",
+            sexo="Macho",
+            codigo_chip="981000111111111",
+            historia="Le gusta caminar y jugar con la pelota.",
+        )
+        self.datos = {
+            "mascota": self.mascota.id,
+            "nombre_adoptante": "Angie Galindez",
+            "correo_contacto": "angie@example.com",
+            "telefono": "3001234567",
+            "direccion_residencia": "Calle 2 # 3-4",
+            "caracteristicas_hogar": "Casa con patio amplio",
+            "convivencia_otras_mascotas": "Vive un gato en casa",
+            "motivo_adopcion": "Queremos darle un hogar definitivo.",
+        }
+
+    def crear_solicitud(self, estado):
+        return SolicitudAdopcion.objects.create(
+            mascota=self.mascota,
+            adoptante=self.adoptante,
+            estado_solicitud=estado,
+            **{clave: valor for clave, valor in self.datos.items() if clave != "mascota"},
+        )
+
+    def test_api_expone_detalles_y_banderas_de_gestion(self):
+        solicitud = self.crear_solicitud(SolicitudAdopcion.EstadoSolicitud.PENDIENTE)
+        self.client.force_authenticate(self.adoptante)
+        respuesta = self.client.get("/api/solicitudes/")
+
+        self.assertEqual(respuesta.status_code, 200)
+        datos = respuesta.data[0]
+        self.assertEqual(datos["id"], solicitud.id)
+        self.assertEqual(datos["nombre_adoptante"], "Angie Galindez")
+        self.assertEqual(datos["correo_contacto"], "angie@example.com")
+        self.assertEqual(datos["telefono"], "3001234567")
+        self.assertEqual(datos["direccion_residencia"], "Calle 2 # 3-4")
+        self.assertEqual(datos["caracteristicas_hogar"], "Casa con patio amplio")
+        self.assertEqual(datos["convivencia_otras_mascotas"], "Vive un gato en casa")
+        self.assertEqual(datos["motivo_adopcion"], "Queremos darle un hogar definitivo.")
+        self.assertTrue(datos["puede_editar_solicitud"])
+        self.assertTrue(datos["puede_eliminar_solicitud"])
+
+    def test_adoptante_modifica_solicitud_pendiente_y_en_revision(self):
+        self.client.force_authenticate(self.adoptante)
+        respuesta = self.client.post("/api/solicitudes/", self.datos, format="json")
+        self.assertEqual(respuesta.status_code, 201, respuesta.data)
+        solicitud = SolicitudAdopcion.objects.get(id=respuesta.data["id"])
+
+        self.mascota.refresh_from_db()
+        self.assertEqual(self.mascota.estado_adopcion, EstadoAdopcion.EN_PROCESO)
+
+        respuesta = self.client.patch(
+            f"/api/solicitudes/{solicitud.id}/",
+            {
+                "correo_contacto": "nuevo@example.com",
+                "telefono": "3119998877",
+                "caracteristicas_hogar": "Apartamento con terraza",
+            },
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 200, respuesta.data)
+        self.assertEqual(respuesta.data["estado_solicitud"], "Pendiente")
+        solicitud.refresh_from_db()
+        self.assertEqual(solicitud.correo_contacto, "nuevo@example.com")
+        self.assertEqual(solicitud.caracteristicas_hogar, "Apartamento con terraza")
+
+        solicitud.estado_solicitud = SolicitudAdopcion.EstadoSolicitud.EN_REVISION
+        solicitud.save(update_fields=["estado_solicitud"])
+        respuesta = self.client.patch(
+            f"/api/solicitudes/{solicitud.id}/",
+            {"motivo_adopcion": "Queremos adoptarlo desde hace meses."},
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 200, respuesta.data)
+        self.assertEqual(respuesta.data["estado_solicitud"], "En Revisión")
+
+    def test_no_se_modifican_aprobadas_rechazadas_ni_la_mascota(self):
+        aprobada = self.crear_solicitud(SolicitudAdopcion.EstadoSolicitud.APROBADA)
+        rechazada = self.crear_solicitud(SolicitudAdopcion.EstadoSolicitud.RECHAZADA)
+        self.client.force_authenticate(self.adoptante)
+
+        for solicitud in (aprobada, rechazada):
+            respuesta = self.client.patch(
+                f"/api/solicitudes/{solicitud.id}/",
+                {"telefono": "3000000000"},
+                format="json",
+            )
+            self.assertEqual(respuesta.status_code, 400)
+
+        pendiente = self.crear_solicitud(SolicitudAdopcion.EstadoSolicitud.PENDIENTE)
+        otra_mascota = MascotaRescatada.objects.create(
+            nombre="Otro",
+            especie="Gato",
+            edad_aproximada_meses=6,
+            tamaño="Pequeño",
+            sexo="Hembra",
+            codigo_chip="981000222222222",
+        )
+        respuesta = self.client.patch(
+            f"/api/solicitudes/{pendiente.id}/",
+            {"mascota": otra_mascota.id},
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 400)
+
+        self.client.force_authenticate(self.otro)
+        respuesta = self.client.patch(
+            f"/api/solicitudes/{pendiente.id}/",
+            {"telefono": "3000000000"},
+            format="json",
+        )
+        self.assertIn(respuesta.status_code, (403, 404))
+
+    def test_eliminar_solicitud_pendiente_devuelve_mascota_a_disponible(self):
+        self.client.force_authenticate(self.adoptante)
+        respuesta = self.client.post("/api/solicitudes/", self.datos, format="json")
+        self.assertEqual(respuesta.status_code, 201, respuesta.data)
+        solicitud_id = respuesta.data["id"]
+
+        respuesta = self.client.delete(f"/api/solicitudes/{solicitud_id}/")
+        self.assertEqual(respuesta.status_code, 204)
+        self.assertFalse(SolicitudAdopcion.objects.filter(id=solicitud_id).exists())
+        self.mascota.refresh_from_db()
+        self.assertEqual(self.mascota.estado_adopcion, EstadoAdopcion.DISPONIBLE)
+
+        aprobada = self.crear_solicitud(SolicitudAdopcion.EstadoSolicitud.APROBADA)
+        rechazada = self.crear_solicitud(SolicitudAdopcion.EstadoSolicitud.RECHAZADA)
+        for solicitud in (aprobada, rechazada):
+            respuesta = self.client.delete(f"/api/solicitudes/{solicitud.id}/")
+            self.assertEqual(respuesta.status_code, 400)
+            self.assertTrue(SolicitudAdopcion.objects.filter(id=solicitud.id).exists())

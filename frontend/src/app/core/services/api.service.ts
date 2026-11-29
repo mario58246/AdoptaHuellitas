@@ -182,6 +182,14 @@ export class ApiService {
     return this.http.post<Solicitud>(`${API_BASE_URL}/solicitudes/`, datos);
   }
 
+  editarSolicitud(id: number, datos: SolicitudInput): Observable<Solicitud> {
+    return this.http.patch<Solicitud>(`${API_BASE_URL}/solicitudes/${id}/`, datos);
+  }
+
+  eliminarSolicitud(id: number): Observable<void> {
+    return this.http.delete<void>(`${API_BASE_URL}/solicitudes/${id}/`);
+  }
+
   aprobarSolicitud(id: number, observaciones = ''): Observable<Solicitud> {
     return this.http.post<Solicitud>(`${API_BASE_URL}/solicitudes/${id}/aprobar/`, {
       observaciones,

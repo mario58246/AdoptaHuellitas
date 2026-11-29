@@ -229,8 +229,15 @@ class SolicitudAdopcionSerializer(serializers.ModelSerializer):
     mascota_detalle = MascotaRescatadaSerializer(source="mascota", read_only=True)
     recogida_coordinada = serializers.BooleanField(read_only=True)
     puede_coordinar_recogida = serializers.BooleanField(read_only=True)
+    puede_editar_solicitud = serializers.BooleanField(read_only=True)
+    puede_eliminar_solicitud = serializers.BooleanField(read_only=True)
 
     def validate_mascota(self, mascota):
+        if self.instance and mascota != self.instance.mascota:
+            raise serializers.ValidationError(
+                "La mascota de una solicitud existente no se puede cambiar. "
+                "Elimina la solicitud y envía una nueva."
+            )
         if (
             mascota.estado_adopcion != EstadoAdopcion.DISPONIBLE
             or mascota.archivada
@@ -263,6 +270,8 @@ class SolicitudAdopcionSerializer(serializers.ModelSerializer):
             "recogida_mensaje",
             "recogida_coordinada",
             "puede_coordinar_recogida",
+            "puede_editar_solicitud",
+            "puede_eliminar_solicitud",
         ]
         read_only_fields = [
             "adoptante",
@@ -275,6 +284,8 @@ class SolicitudAdopcionSerializer(serializers.ModelSerializer):
             "recogida_mensaje",
             "recogida_coordinada",
             "puede_coordinar_recogida",
+            "puede_editar_solicitud",
+            "puede_eliminar_solicitud",
         ]
 
 

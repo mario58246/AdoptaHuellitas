@@ -32,8 +32,8 @@
 }
 
 .home-hero {
-  min-height: 600px;
-  padding: 58px clamp(24px, 5vw, 64px) 64px;
+  min-height: 540px;
+  padding: 40px clamp(24px, 5vw, 64px) 44px;
   display: grid;
   position: relative;
   grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
@@ -66,7 +66,7 @@
 .home-eyebrow,
 .home-follow-eyebrow,
 .home-invitation-eyebrow {
-  margin: 0 0 22px;
+  margin: 0 0 16px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -93,7 +93,7 @@
 }
 
 .home-hero-subtitle {
-  margin: 17px 0 0;
+  margin: 13px 0 0;
   color: var(--home-dark);
   font-size: clamp(20px, 2.4vw, 32px);
   font-weight: 700;
@@ -102,7 +102,7 @@
 
 .home-hero-description {
   max-width: 490px;
-  margin: 18px 0 24px;
+  margin: 14px 0 18px;
   color: #17312e;
   font-size: 16px;
   line-height: 1.7;
@@ -159,7 +159,7 @@
 }
 
 .home-assurance {
-  margin: 21px 0 0;
+  margin: 14px 0 0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -187,6 +187,8 @@
   object-position: center;
   border-radius: 120px 32px 150px 32px;
   box-shadow: 0 24px 55px rgb(23 49 46 / 17%);
+  transform: scale(0.78);
+  transform-origin: center;
 }
 
 .home-hero-note {
@@ -791,9 +793,9 @@
 
 @media (max-width: 700px) {
   .home-hero {
-    padding: 42px 22px 52px;
+    padding: 30px 22px 36px;
     grid-template-columns: 1fr;
-    gap: 32px;
+    gap: 24px;
   }
 
   .home-hero-copy {

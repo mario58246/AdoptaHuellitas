@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, of } from 'rxjs';
-import { Mascota } from '../../../core/models/api.models';
+import { EstadoAdopcion, Mascota } from '../../../core/models/api.models';
 import { ApiService } from '../../../core/services/api.service';
 import { MascotasPublicasService } from './mascotas-publicas.service';
 
@@ -12,23 +12,54 @@ describe('MascotasPublicasService', () => {
       crearMascota(3, 'Otro'),
     ];
 
-    TestBed.configureTestingModule({
-      providers: [
-        MascotasPublicasService,
-        {
-          provide: ApiService,
-          useValue: { mascotas: () => of({ count: mascotas.length, results: mascotas }) },
-        },
-      ],
-    });
+    configurarApi(mascotas);
 
-    const resultado = await firstValueFrom(TestBed.inject(MascotasPublicasService).disponibles());
+    const resultado = await firstValueFrom(
+      TestBed.inject(MascotasPublicasService).disponibles(),
+    );
 
     expect(resultado.map((mascota) => mascota.especie)).toEqual(['Perro', 'Gato']);
   });
+
+  it('keeps pets with a pending application and hides adopted or deceased ones', async () => {
+    const disponible = crearMascota(1, 'Perro');
+    const enProceso = crearMascota(2, 'Gato', 'En Proceso');
+    const adoptada = crearMascota(3, 'Perro', 'Adoptado');
+    const fallecida = crearMascota(4, 'Gato', 'Fallecido');
+
+    configurarApi([disponible, enProceso, adoptada, fallecida]);
+
+    const resultado = await firstValueFrom(
+      TestBed.inject(MascotasPublicasService).disponibles(),
+    );
+
+    expect(resultado.map((mascota) => mascota.id)).toEqual([1, 2]);
+    expect(resultado.map((mascota) => mascota.estado)).toEqual([
+      'Disponible',
+      'En Proceso',
+    ]);
+  });
 });
 
-function crearMascota(id: number, especie: Mascota['especie']): Mascota {
+function configurarApi(mascotas: Mascota[]): void {
+  TestBed.configureTestingModule({
+    providers: [
+      MascotasPublicasService,
+      {
+        provide: ApiService,
+        useValue: {
+          mascotas: () => of({ count: mascotas.length, results: mascotas }),
+        },
+      },
+    ],
+  });
+}
+
+function crearMascota(
+  id: number,
+  especie: Mascota['especie'],
+  estado: EstadoAdopcion = 'Disponible',
+): Mascota {
   return {
     id,
     nombre: `Mascota ${id}`,
@@ -37,7 +68,7 @@ function crearMascota(id: number, especie: Mascota['especie']): Mascota {
     tamaño: 'Mediano',
     sexo: '',
     nivel_actividad: '',
-    estado_adopcion: 'Disponible',
+    estado_adopcion: estado,
     codigo_chip: `99999999999990${id}`,
     fecha_ingreso: '2026-01-01',
     historia: '',

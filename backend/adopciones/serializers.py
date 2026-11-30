@@ -5,12 +5,18 @@ from rest_framework import serializers
 from rest_framework.request import Request
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
+from .contacto import (
+    contacto_aprobacion,
+    datos_contacto_adoptante,
+    datos_contacto_refugio,
+)
 from .imagenes import validar_url_imagen
 from .models import (
     EstadoAdopcion,
     HistoriaAdopcion,
     HistorialMedico,
     MascotaRescatada,
+    PerfilAdoptante,
     SeguimientoPostAdopcion,
     SolicitudAdopcion,
 )
@@ -23,6 +29,12 @@ class RegistroAdoptanteSerializer(serializers.ModelSerializer):
     password_confirmacion = serializers.CharField(
         write_only=True, trim_whitespace=False
     )
+    telefono = serializers.CharField(
+        source="perfil_adoptante.telefono",
+        write_only=True,
+        required=True,
+        max_length=30,
+    )
 
     class Meta:
         model = User
@@ -32,6 +44,7 @@ class RegistroAdoptanteSerializer(serializers.ModelSerializer):
             "email",
             "first_name",
             "last_name",
+            "telefono",
             "password",
             "password_confirmacion",
         ]
@@ -49,6 +62,15 @@ class RegistroAdoptanteSerializer(serializers.ModelSerializer):
                 "Ya existe una cuenta registrada con este correo."
             )
         return email
+
+    def validate_telefono(self, value):
+        from .contacto import solo_digitos
+
+        if len(solo_digitos(value)) < 7:
+            raise serializers.ValidationError(
+                "Ingresa un número de celular válido para poder contactarte."
+            )
+        return value.strip()
 
     def validate(self, attrs):
         password = attrs.get("password")
@@ -74,7 +96,10 @@ class RegistroAdoptanteSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         validated_data.pop("password_confirmacion")
         password = validated_data.pop("password")
-        return User.objects.create_user(password=password, **validated_data)
+        perfil = validated_data.pop("perfil_adoptante")
+        usuario = User.objects.create_user(password=password, **validated_data)
+        PerfilAdoptante.objects.create(usuario=usuario, **perfil)
+        return usuario
 
 
 class AdoptaTokenObtainPairSerializer(TokenObtainPairSerializer):
@@ -173,6 +198,7 @@ class HistorialMedicoSerializer(serializers.ModelSerializer):
 class HistoriaAdopcionSerializer(serializers.ModelSerializer):
     imagen_display = serializers.SerializerMethodField()
     autor_username = serializers.CharField(source="autor.username", read_only=True)
+    puede_editar = serializers.SerializerMethodField()
 
     class Meta:
         model = HistoriaAdopcion
@@ -185,6 +211,7 @@ class HistoriaAdopcionSerializer(serializers.ModelSerializer):
             "imagen",
             "imagen_display",
             "estado",
+            "puede_editar",
             "creado_en",
             "fecha_publicacion",
         ]
@@ -193,6 +220,7 @@ class HistoriaAdopcionSerializer(serializers.ModelSerializer):
             "autor_username",
             "imagen_display",
             "estado",
+            "puede_editar",
             "creado_en",
             "fecha_publicacion",
         ]
@@ -212,16 +240,83 @@ class HistoriaAdopcionSerializer(serializers.ModelSerializer):
     def get_imagen_display(self, obj):
         return obj.imagen.url if obj.imagen else None
 
+    def get_puede_editar(self, obj):
+        request = self.context.get("request")
+        usuario = getattr(request, "user", None)
+        if not getattr(usuario, "is_authenticated", False):
+            return False
+        return obj.puede_editar and (usuario.is_staff or obj.autor_id == usuario.id)
+
 
 class SolicitudAdopcionSerializer(serializers.ModelSerializer):
     adoptante = serializers.PrimaryKeyRelatedField(read_only=True)
     mascota_nombre = serializers.CharField(source="mascota.nombre", read_only=True)
+    mascota_detalle = MascotaRescatadaSerializer(source="mascota", read_only=True)
+    recogida_coordinada = serializers.BooleanField(read_only=True)
+    recogida_realizada = serializers.BooleanField(read_only=True)
+    puede_marcar_recogida = serializers.BooleanField(read_only=True)
+    puede_coordinar_recogida = serializers.BooleanField(read_only=True)
+    puede_editar_solicitud = serializers.BooleanField(read_only=True)
+    puede_eliminar_solicitud = serializers.BooleanField(read_only=True)
+    adoptante_telefono = serializers.SerializerMethodField()
+    adoptante_email = serializers.SerializerMethodField()
+    contacto_whatsapp = serializers.SerializerMethodField()
+    contacto_email = serializers.SerializerMethodField()
+    mensaje_contacto = serializers.SerializerMethodField()
+    contacto_refugio_whatsapp = serializers.SerializerMethodField()
+    contacto_refugio_email = serializers.SerializerMethodField()
+    mensaje_contacto_refugio = serializers.SerializerMethodField()
+    mensaje_aprobacion = serializers.SerializerMethodField()
+
+    @staticmethod
+    def get_adoptante_telefono(obj):
+        return datos_contacto_adoptante(obj)["adoptante_telefono"]
+
+    @staticmethod
+    def get_adoptante_email(obj):
+        return datos_contacto_adoptante(obj)["adoptante_email"]
+
+    @staticmethod
+    def get_contacto_whatsapp(obj):
+        return datos_contacto_adoptante(obj)["contacto_whatsapp"]
+
+    @staticmethod
+    def get_contacto_email(obj):
+        return datos_contacto_adoptante(obj)["contacto_email"]
+
+    @staticmethod
+    def get_mensaje_contacto(obj):
+        return datos_contacto_adoptante(obj)["mensaje_contacto"]
+
+    @staticmethod
+    def get_contacto_refugio_whatsapp(obj):
+        return datos_contacto_refugio(obj)["contacto_refugio_whatsapp"]
+
+    @staticmethod
+    def get_contacto_refugio_email(obj):
+        return datos_contacto_refugio(obj)["contacto_refugio_email"]
+
+    @staticmethod
+    def get_mensaje_contacto_refugio(obj):
+        return datos_contacto_refugio(obj)["mensaje_contacto_refugio"]
+
+    @staticmethod
+    def get_mensaje_aprobacion(obj):
+        return contacto_aprobacion(obj)
 
     def validate_mascota(self, mascota):
-        if (
-            mascota.estado_adopcion != EstadoAdopcion.DISPONIBLE
-            or mascota.archivada
-        ):
+        if self.instance:
+            if mascota != self.instance.mascota:
+                raise serializers.ValidationError(
+                    "La mascota de una solicitud existente no se puede cambiar. "
+                    "Elimina la solicitud y envía una nueva."
+                )
+            return mascota
+        estados_candidatos = {
+            EstadoAdopcion.DISPONIBLE,
+            EstadoAdopcion.EN_PROCESO,
+        }
+        if mascota.estado_adopcion not in estados_candidatos or mascota.archivada:
             raise serializers.ValidationError(
                 "Esta mascota ya no está disponible para nuevas solicitudes."
             )
@@ -233,6 +328,7 @@ class SolicitudAdopcionSerializer(serializers.ModelSerializer):
             "id",
             "mascota",
             "mascota_nombre",
+            "mascota_detalle",
             "adoptante",
             "nombre_adoptante",
             "correo_contacto",
@@ -245,13 +341,50 @@ class SolicitudAdopcionSerializer(serializers.ModelSerializer):
             "fecha_solicitud",
             "fecha_resolucion",
             "observaciones_admin",
+            "recogida_contactada_en",
+            "recogida_mensaje",
+            "recogida_realizada_en",
+            "recogida_coordinada",
+            "recogida_realizada",
+            "puede_marcar_recogida",
+            "puede_coordinar_recogida",
+            "puede_editar_solicitud",
+            "puede_eliminar_solicitud",
+            "adoptante_telefono",
+            "adoptante_email",
+            "contacto_whatsapp",
+            "contacto_email",
+            "mensaje_contacto",
+            "contacto_refugio_whatsapp",
+            "contacto_refugio_email",
+            "mensaje_contacto_refugio",
+            "mensaje_aprobacion",
         ]
         read_only_fields = [
             "adoptante",
+            "mascota_detalle",
             "estado_solicitud",
             "fecha_solicitud",
             "fecha_resolucion",
             "observaciones_admin",
+            "recogida_contactada_en",
+            "recogida_mensaje",
+            "recogida_realizada_en",
+            "recogida_coordinada",
+            "recogida_realizada",
+            "puede_marcar_recogida",
+            "puede_coordinar_recogida",
+            "puede_editar_solicitud",
+            "puede_eliminar_solicitud",
+            "adoptante_telefono",
+            "adoptante_email",
+            "contacto_whatsapp",
+            "contacto_email",
+            "mensaje_contacto",
+            "contacto_refugio_whatsapp",
+            "contacto_refugio_email",
+            "mensaje_contacto_refugio",
+            "mensaje_aprobacion",
         ]
 
 
@@ -265,6 +398,19 @@ class SeguimientoPostAdopcionSerializer(serializers.ModelSerializer):
     esta_bloqueado = serializers.BooleanField(read_only=True)
     requiere_correccion = serializers.BooleanField(read_only=True)
     mensaje_habilitacion = serializers.CharField(read_only=True)
+    es_video = serializers.SerializerMethodField()
+
+    @staticmethod
+    def get_es_video(obj):
+        from .storage import EXTENSIONES_VIDEO, extension_evidencia
+
+        nombre = obj.archivo_evidencia.name if obj.archivo_evidencia else ""
+        valor = (obj.evidencia_display or "").split("?")[0].lower()
+        return (
+            extension_evidencia(nombre) in EXTENSIONES_VIDEO
+            or extension_evidencia(valor) in EXTENSIONES_VIDEO
+            or "/video/upload/" in valor
+        )
 
     class Meta:
         model = SeguimientoPostAdopcion
@@ -280,6 +426,7 @@ class SeguimientoPostAdopcionSerializer(serializers.ModelSerializer):
             "archivo_evidencia",
             "url_evidencia",
             "evidencia_display",
+            "es_video",
             "observaciones_adoptante",
             "estado",
             "semaforo",
@@ -307,6 +454,7 @@ class SeguimientoPostAdopcionSerializer(serializers.ModelSerializer):
             "esta_bloqueado",
             "requiere_correccion",
             "mensaje_habilitacion",
+            "es_video",
             "fecha_envio",
             "fecha_revision",
             "retroalimentacion",

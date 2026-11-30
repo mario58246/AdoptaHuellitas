@@ -7,6 +7,8 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
+from .storage import almacenamiento_evidencias
+
 CHIP_PATTERN = re.compile(r"^\d{15}$")
 
 
@@ -160,6 +162,24 @@ class HistorialMedico(models.Model):
         return f"{self.tipo_procedimiento} - {self.mascota.nombre}"
 
 
+class PerfilAdoptante(models.Model):
+    """Datos de contacto obligatorios del adoptante al crear su cuenta."""
+
+    usuario = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="perfil_adoptante",
+    )
+    telefono = models.CharField(max_length=30)
+
+    class Meta:
+        verbose_name = "Perfil del adoptante"
+        verbose_name_plural = "Perfiles de adoptantes"
+
+    def __str__(self):
+        return f"{self.usuario.get_username()} · {self.telefono}"
+
+
 class SolicitudAdopcion(models.Model):
     """Postulación de un adoptante para una mascota."""
 
@@ -168,6 +188,9 @@ class SolicitudAdopcion(models.Model):
         EN_REVISION = "En Revisión", "En Revisión"
         APROBADA = "Aprobada", "Aprobada"
         RECHAZADA = "Rechazada", "Rechazada"
+
+    # El adoptante solo gestiona solicitudes que aún no tienen decisión del refugio.
+    ESTADOS_EDITABLES = (EstadoSolicitud.PENDIENTE, EstadoSolicitud.EN_REVISION)
 
     mascota = models.ForeignKey(
         MascotaRescatada,
@@ -196,6 +219,9 @@ class SolicitudAdopcion(models.Model):
     fecha_solicitud = models.DateTimeField(auto_now_add=True)
     fecha_resolucion = models.DateTimeField(null=True, blank=True)
     observaciones_admin = models.TextField(blank=True)
+    recogida_contactada_en = models.DateTimeField(null=True, blank=True)
+    recogida_mensaje = models.TextField(blank=True)
+    recogida_realizada_en = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         verbose_name = "Solicitud de adopción"
@@ -204,6 +230,41 @@ class SolicitudAdopcion(models.Model):
 
     def __str__(self):
         return f"{self.nombre_adoptante} → {self.mascota.nombre}"
+
+    @property
+    def recogida_coordinada(self):
+        return self.recogida_contactada_en is not None
+
+    @property
+    def recogida_realizada(self):
+        return self.recogida_realizada_en is not None
+
+    @property
+    def puede_editar_solicitud(self):
+        """Las solicitudes aprobadas o rechazadas ya no se modifican."""
+        return self.estado_solicitud in self.ESTADOS_EDITABLES
+
+    @property
+    def puede_eliminar_solicitud(self):
+        """Las solicitudes rechazadas se conservan como historial."""
+        return self.estado_solicitud in self.ESTADOS_EDITABLES
+
+    @property
+    def puede_coordinar_recogida(self):
+        """El adoptante solo coordina la recogida tras una adopción aprobada."""
+        return (
+            self.estado_solicitud == self.EstadoSolicitud.APROBADA
+            and not self.recogida_coordinada
+            and not self.recogida_realizada
+        )
+
+    @property
+    def puede_marcar_recogida(self):
+        """El refugio marca la entrega cuando la mascota ya salió del refugio."""
+        return (
+            self.estado_solicitud == self.EstadoSolicitud.APROBADA
+            and not self.recogida_realizada
+        )
 
 
 class SeguimientoPostAdopcion(models.Model):
@@ -239,7 +300,10 @@ class SeguimientoPostAdopcion(models.Model):
     )
     fecha_limite = models.DateField()
     archivo_evidencia = models.FileField(
-        upload_to="evidencias/", blank=True, null=True
+        upload_to="evidencias/",
+        storage=almacenamiento_evidencias,
+        blank=True,
+        null=True,
     )
     url_evidencia = models.URLField(blank=True)
     observaciones_adoptante = models.TextField(blank=True)
@@ -342,6 +406,8 @@ class HistoriaAdopcion(models.Model):
         RECHAZADA = "Rechazada", "Rechazada"
         RETIRADA = "Retirada", "Retirada"
 
+    ESTADOS_EDITABLES = (EstadoHistoria.PENDIENTE, EstadoHistoria.PUBLICADA)
+
     autor = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -366,3 +432,8 @@ class HistoriaAdopcion(models.Model):
 
     def __str__(self):
         return f"{self.nombre_mascota}: {self.titulo}"
+
+    @property
+    def puede_editar(self):
+        """El autor puede editar mientras revisan o después de publicar; al hacerlo vuelve a revisión."""
+        return self.estado in self.ESTADOS_EDITABLES

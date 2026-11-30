@@ -1,8 +1,8 @@
 .stories-hero {
   padding-block: 65px;
   background:
-    radial-gradient(ellipse at 86% 7%, rgb(0 169 145 / 12%), transparent 31%),
-    #edf6f3;
+    radial-gradient(ellipse at 86% 7%, rgb(113 59 141 / 14%), transparent 31%),
+    #f8f3fc;
 }
 
 .stories-hero .public-heading {
@@ -71,8 +71,8 @@
 
 .story-submit-form input:focus,
 .story-submit-form textarea:focus {
-  outline: 2px solid #d9f0ea;
-  border-color: var(--public-green);
+  outline: 2px solid #efe2f6;
+  border-color: var(--public-purple);
 }
 
 .story-submit-form textarea {
@@ -198,12 +198,12 @@
 }
 
 .story-green {
-  background: #edf6f3;
+  background: #f8f3fc;
 }
 
 .story-gold {
   color: #fff;
-  background: var(--public-green);
+  background: var(--public-purple);
 }
 
 .story-blue {
@@ -221,8 +221,8 @@
   min-height: 300px;
   display: grid;
   place-items: center;
-  color: var(--public-green);
-  background: #d9f0ea;
+  color: var(--public-purple);
+  background: #ede0f5;
   font-size: 48px;
 }
 
@@ -237,8 +237,8 @@
   margin-bottom: 13px;
   padding: 6px 9px;
   border-radius: 999px;
-  color: var(--public-green);
-  background: #ddf3e9;
+  color: var(--public-purple);
+  background: #efe2f6;
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.4px;
@@ -262,7 +262,7 @@
 
 .story-gold .story-pet,
 .story-gold .story-copy > p:not(.story-pet) {
-  color: #e4f4ef;
+  color: #f1e6f7;
 }
 
 .story-gold .story-copy h2,
@@ -285,7 +285,7 @@
 .story-name {
   margin-top: auto;
   padding-top: 14px;
-  color: var(--public-green);
+  color: var(--public-purple);
   font-size: 11px;
   font-weight: 700;
 }
@@ -299,7 +299,7 @@
 
 .stories-cta {
   padding-block: 50px;
-  background: #ddf3e9;
+  background: #ede0f5;
 }
 
 .stories-cta-inner {
@@ -325,9 +325,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  border: 1px solid #d7e9e3;
+  border: 1px solid #e4d4ef;
   border-radius: 16px;
-  background: linear-gradient(120deg, #f4fbf8 0%, #fff8ee 100%);
+  background: linear-gradient(120deg, #faf5fd 0%, #fff8ee 100%);
 }
 
 .story-share-cta h2 {

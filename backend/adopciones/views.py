@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from django.utils import timezone
 from rest_framework import viewsets
 from rest_framework.decorators import action
@@ -5,6 +7,13 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 
+from .contacto import (
+    enlace_correo,
+    enlace_whatsapp,
+    email_adoptante,
+    mensaje_refugio_a_adoptante,
+    telefono_adoptante,
+)
 from .models import (
     EstadoAdopcion,
     HistoriaAdopcion,
@@ -21,6 +30,7 @@ from .serializers import (
     SeguimientoPostAdopcionSerializer,
     SolicitudAdopcionSerializer,
 )
+from .storage import EXTENSIONES_EVIDENCIA, LIMITE_EVIDENCIA
 from .services import aprobar_solicitud, purgar_bajas_vencidas, rechazar_solicitud
 
 
@@ -67,12 +77,17 @@ class MascotaViewSet(viewsets.ModelViewSet):
         if self.action in {"list", "bajas"}:
             purgar_bajas_vencidas()
         queryset = MascotaRescatada.objects.all()
-        if self.action == "list":
-            queryset = queryset.exclude(estado_adopcion=EstadoAdopcion.FALLECIDO)
-        elif self.action == "bajas":
-            queryset = queryset.filter(estado_adopcion=EstadoAdopcion.FALLECIDO)
-        elif self.action == "retrieve" and not self.request.user.is_staff:
-            queryset = queryset.exclude(estado_adopcion=EstadoAdopcion.FALLECIDO)
+        if self.action == "bajas":
+            return queryset.filter(estado_adopcion=EstadoAdopcion.FALLECIDO)
+        if self.action in {"list", "retrieve"} and not self.request.user.is_staff:
+            # El catálogo público conserva candidatos con solicitud pendiente o
+            # en proceso, pero nunca ofrece mascotas adoptadas o fallecidas.
+            queryset = queryset.exclude(
+                estado_adopcion__in=[
+                    EstadoAdopcion.ADOPTADO,
+                    EstadoAdopcion.FALLECIDO,
+                ]
+            )
         return queryset
 
     def get_permissions(self):
@@ -105,7 +120,7 @@ class HistorialMedicoViewSet(viewsets.ModelViewSet):
 class HistoriaAdopcionViewSet(viewsets.ModelViewSet):
     serializer_class = HistoriaAdopcionSerializer
     queryset = HistoriaAdopcion.objects.all()
-    http_method_names = ["get", "post", "head", "options"]
+    http_method_names = ["get", "post", "put", "patch", "head", "options"]
 
     def get_queryset(self):
         queryset = HistoriaAdopcion.objects.select_related("autor").all()
@@ -114,6 +129,9 @@ class HistoriaAdopcionViewSet(viewsets.ModelViewSet):
             return queryset.filter(estado=HistoriaAdopcion.EstadoHistoria.PUBLICADA)
         if self.request.user.is_staff:
             return queryset
+        # El autor puede recuperar y editar sus propias historias en cualquier estado editable.
+        if self.action in {"retrieve", "update", "partial_update"} and self.request.user.is_authenticated:
+            return queryset.filter(autor=self.request.user)
         return queryset.filter(estado=HistoriaAdopcion.EstadoHistoria.PUBLICADA)
 
     @action(detail=False, methods=["get"], url_path="bandeja")
@@ -123,10 +141,10 @@ class HistoriaAdopcionViewSet(viewsets.ModelViewSet):
         return Response(serializer.data)
 
     def get_permissions(self):
-        # El muro público solo lee historias aprobadas; enviar exige sesión.
+        # El muro público solo lee historias aprobadas; enviar y editar exigen sesión.
         if self.action in {"list", "retrieve"}:
             return [AllowAny()]
-        if self.action in {"create", "mis_historias"}:
+        if self.action in {"create", "mis_historias", "update", "partial_update"}:
             return [IsAuthenticated()]
         # Publicar, rechazar, retirar, republicar y eliminar son solo del refugio.
         return [IsAdminUser()]
@@ -136,6 +154,22 @@ class HistoriaAdopcionViewSet(viewsets.ModelViewSet):
             autor=self.request.user,
             estado=HistoriaAdopcion.EstadoHistoria.PENDIENTE,
         )
+
+    def perform_update(self, serializer):
+        historia = serializer.instance
+        if not self.request.user.is_staff and historia.autor_id != self.request.user.id:
+            raise PermissionDenied("Solo puedes editar tus propias historias.")
+        if not self.request.user.is_staff and not historia.puede_editar:
+            raise ValidationError(
+                "Esta historia ya no se puede editar. "
+                "Las historias rechazadas o retiradas solo las gestiona el refugio."
+            )
+        cambios = {}
+        if historia.estado == HistoriaAdopcion.EstadoHistoria.PUBLICADA:
+            # Toda edición de una historia publicada la devuelve a revisión y la quita del muro.
+            cambios["estado"] = HistoriaAdopcion.EstadoHistoria.PENDIENTE
+            cambios["fecha_publicacion"] = None
+        serializer.save(**cambios)
 
     @action(detail=False, methods=["get"], url_path="mis-historias")
     def mis_historias(self, request):
@@ -190,6 +224,7 @@ class SolicitudAdopcionViewSet(viewsets.ModelViewSet):
     """Postulaciones: el adoptante ve las suyas; el refugio gestiona todas."""
 
     serializer_class = SolicitudAdopcionSerializer
+    http_method_names = ["get", "post", "put", "patch", "delete", "head", "options"]
 
     def get_queryset(self):
         queryset = SolicitudAdopcion.objects.select_related("mascota", "adoptante")
@@ -204,7 +239,7 @@ class SolicitudAdopcionViewSet(viewsets.ModelViewSet):
         return queryset.filter(adoptante=user)
 
     def get_permissions(self):
-        if self.action in {"aprobar", "rechazar"}:
+        if self.action in {"aprobar", "rechazar", "marcar_recogida"}:
             return [IsAdminUser()]
         return [IsAuthenticated()]
 
@@ -213,6 +248,34 @@ class SolicitudAdopcionViewSet(viewsets.ModelViewSet):
         mascota = solicitud.mascota
         if mascota.estado_adopcion == EstadoAdopcion.DISPONIBLE:
             mascota.estado_adopcion = EstadoAdopcion.EN_PROCESO
+            mascota.save(update_fields=["estado_adopcion", "actualizado_en"])
+
+    def perform_update(self, serializer):
+        solicitud = serializer.instance
+        if not self.request.user.is_staff:
+            if solicitud.adoptante_id != self.request.user.id:
+                raise PermissionDenied("Esta solicitud pertenece a otro adoptante.")
+            if not solicitud.puede_editar_solicitud:
+                raise ValidationError(
+                    "Solo se pueden modificar solicitudes pendientes o en revisión."
+                )
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        if not self.request.user.is_staff:
+            if instance.adoptante_id != self.request.user.id:
+                raise PermissionDenied("Esta solicitud pertenece a otro adoptante.")
+            if not instance.puede_eliminar_solicitud:
+                raise ValidationError(
+                    "Las solicitudes aprobadas o rechazadas no se pueden eliminar."
+                )
+        mascota = instance.mascota
+        instance.delete()
+        quedan_activas = mascota.solicitudes.filter(
+            estado_solicitud__in=SolicitudAdopcion.ESTADOS_EDITABLES
+        ).exists()
+        if mascota.estado_adopcion == EstadoAdopcion.EN_PROCESO and not quedan_activas:
+            mascota.estado_adopcion = EstadoAdopcion.DISPONIBLE
             mascota.save(update_fields=["estado_adopcion", "actualizado_en"])
 
     @action(detail=True, methods=["post"], permission_classes=[IsAdminUser])
@@ -225,6 +288,44 @@ class SolicitudAdopcionViewSet(viewsets.ModelViewSet):
     def rechazar(self, request, pk=None):
         solicitud = self.get_object()
         rechazar_solicitud(solicitud, request.data.get("observaciones", ""))
+        return Response(self.get_serializer(solicitud).data)
+
+    @action(detail=True, methods=["post"], url_path="coordinar-recogida")
+    def coordinar_recogida(self, request, pk=None):
+        """El adoptante avisa al refugio de que quiere ir a recoger a su mascota."""
+        solicitud = self.get_object()
+        if not request.user.is_staff and solicitud.adoptante_id != request.user.id:
+            raise PermissionDenied("Esta solicitud pertenece a otro adoptante.")
+        if solicitud.estado_solicitud != SolicitudAdopcion.EstadoSolicitud.APROBADA:
+            raise ValidationError("Solo puedes coordinar la recogida de una adopción aprobada.")
+        if solicitud.recogida_coordinada:
+            raise ValidationError("Ya coordinaste la recogida con el refugio.")
+        solicitud.recogida_contactada_en = timezone.now()
+        solicitud.recogida_mensaje = str(request.data.get("mensaje", "")).strip()[:1000]
+        solicitud.save(
+            update_fields=["recogida_contactada_en", "recogida_mensaje"]
+        )
+        return Response(self.get_serializer(solicitud).data)
+
+    @action(
+        detail=True,
+        methods=["post"],
+        permission_classes=[IsAdminUser],
+        url_path="marcar-recogida",
+    )
+    def marcar_recogida(self, request, pk=None):
+        """El refugio confirma que la mascota ya fue entregada al adoptante."""
+        solicitud = self.get_object()
+        # Un clic repetido desde una pestaña abierta antes de la confirmación
+        # no debe mostrar un error: la operación ya se realizó.
+        if solicitud.recogida_realizada:
+            return Response(self.get_serializer(solicitud).data)
+        if solicitud.estado_solicitud != solicitud.EstadoSolicitud.APROBADA:
+            raise ValidationError(
+                "Solo se puede marcar la recogida de una adopción aprobada."
+            )
+        solicitud.recogida_realizada_en = timezone.now()
+        solicitud.save(update_fields=["recogida_realizada_en"])
         return Response(self.get_serializer(solicitud).data)
 
 
@@ -255,6 +356,55 @@ class SeguimientoPostAdopcionViewSet(viewsets.ModelViewSet):
             return [IsAdminUser()]
         return [IsAuthenticated()]
 
+    @action(
+        detail=False,
+        methods=["get"],
+        permission_classes=[IsAdminUser],
+        url_path="alertas",
+    )
+    def alertas(self, request):
+        """Reportes vencidos sin evidencia, con enlace directo al adoptante."""
+        hoy = timezone.localdate()
+        reportes = (
+            SeguimientoPostAdopcion.objects.select_related(
+                "solicitud", "solicitud__adoptante", "mascota"
+            )
+            .exclude(mascota__estado_adopcion=EstadoAdopcion.FALLECIDO)
+            .filter(
+                fecha_envio__isnull=True,
+                solicitud__estado_solicitud=SolicitudAdopcion.EstadoSolicitud.APROBADA,
+                fecha_limite__lte=hoy,
+            )
+            .order_by("fecha_limite")
+        )
+        datos = []
+        for reporte in reportes:
+            solicitud = reporte.solicitud
+            telefono = telefono_adoptante(solicitud)
+            correo = email_adoptante(solicitud)
+            mensaje = (
+                mensaje_refugio_a_adoptante(solicitud)
+                + f" Aún no recibimos la evidencia del mes {reporte.mes_programado}."
+            )
+            datos.append(
+                {
+                    "id": reporte.id,
+                    "solicitud": solicitud.id,
+                    "mascota_nombre": reporte.mascota.nombre,
+                    "numero_reporte": reporte.numero_reporte,
+                    "mes_programado": reporte.mes_programado,
+                    "fecha_limite": reporte.fecha_limite,
+                    "dias_vencido": (hoy - reporte.fecha_limite).days,
+                    "adoptante_nombre": solicitud.nombre_adoptante,
+                    "adoptante_telefono": telefono,
+                    "adoptante_email": correo,
+                    "contacto_whatsapp": enlace_whatsapp(telefono, mensaje),
+                    "contacto_email": enlace_correo(correo, mensaje),
+                    "mensaje": mensaje,
+                }
+            )
+        return Response(datos)
+
     @action(detail=True, methods=["patch"], url_path="enviar-evidencia")
     def enviar_evidencia(self, request, pk=None):
         reporte = self.get_object()
@@ -274,8 +424,17 @@ class SeguimientoPostAdopcionViewSet(viewsets.ModelViewSet):
                 "Si el refugio pidió una corrección, usa la opción Corregir."
             )
 
-        if "archivo_evidencia" in request.FILES:
-            reporte.archivo_evidencia = request.FILES["archivo_evidencia"]
+        archivo = request.FILES.get("archivo_evidencia")
+        if archivo:
+            extension = Path(archivo.name).suffix.lower()
+            if extension not in EXTENSIONES_EVIDENCIA:
+                raise ValidationError(
+                    "Formato no admitido. Adjunta una foto (JPG, PNG, WEBP, GIF, AVIF) "
+                    "o un video (MP4, WEBM, MOV, M4V, OGV)."
+                )
+            if archivo.size > LIMITE_EVIDENCIA:
+                raise ValidationError("El archivo de evidencia no puede superar los 50 MB.")
+            reporte.archivo_evidencia = archivo
         if "url_evidencia" in request.data:
             reporte.url_evidencia = request.data.get("url_evidencia", "")
         if "observaciones_adoptante" in request.data:

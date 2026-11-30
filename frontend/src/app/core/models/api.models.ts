@@ -20,6 +20,7 @@ export interface HistoriaAdopcion {
   imagen: string | null;
   imagen_display: string | null;
   estado: EstadoHistoria;
+  puede_editar: boolean;
   creado_en: string;
   fecha_publicacion: string | null;
 }
@@ -71,6 +72,7 @@ export interface Solicitud {
   id: number;
   mascota: number;
   mascota_nombre: string;
+  mascota_detalle: Mascota;
   adoptante: number | null;
   nombre_adoptante: string;
   correo_contacto: string;
@@ -83,6 +85,24 @@ export interface Solicitud {
   fecha_solicitud: string;
   fecha_resolucion: string | null;
   observaciones_admin: string;
+  recogida_contactada_en: string | null;
+  recogida_mensaje: string;
+  recogida_realizada_en: string | null;
+  recogida_coordinada: boolean;
+  recogida_realizada: boolean;
+  puede_marcar_recogida: boolean;
+  puede_coordinar_recogida: boolean;
+  puede_editar_solicitud: boolean;
+  puede_eliminar_solicitud: boolean;
+  adoptante_telefono: string;
+  adoptante_email: string;
+  contacto_whatsapp: string;
+  contacto_email: string;
+  mensaje_contacto: string;
+  contacto_refugio_whatsapp: string;
+  contacto_refugio_email: string;
+  mensaje_contacto_refugio: string;
+  mensaje_aprobacion: string;
 }
 
 export type SolicitudInput = Pick<
@@ -112,6 +132,7 @@ export interface Seguimiento {
   archivo_evidencia: string | null;
   url_evidencia: string;
   evidencia_display: string | null;
+  es_video: boolean;
   observaciones_adoptante: string;
   estado: EstadoReporte;
   semaforo: Semaforo;
@@ -123,6 +144,22 @@ export interface Seguimiento {
   fecha_envio: string | null;
   fecha_revision: string | null;
   retroalimentacion: string;
+}
+
+export interface AlertaSeguimiento {
+  id: number;
+  solicitud: number;
+  mascota_nombre: string;
+  numero_reporte: number;
+  mes_programado: number;
+  fecha_limite: string;
+  dias_vencido: number;
+  adoptante_nombre: string;
+  adoptante_telefono: string;
+  adoptante_email: string;
+  contacto_whatsapp: string;
+  contacto_email: string;
+  mensaje: string;
 }
 
 export interface HistorialMedicoItem {

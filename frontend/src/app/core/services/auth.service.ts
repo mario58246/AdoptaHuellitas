@@ -19,6 +19,7 @@ export interface RegistroAdoptante {
   email: string;
   first_name: string;
   last_name: string;
+  telefono: string;
   password: string;
   password_confirmacion: string;
 }

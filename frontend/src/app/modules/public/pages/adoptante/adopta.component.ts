@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Mascota, SolicitudInput } from '../../../../core/models/api.models';
 import { ApiService } from '../../../../core/services/api.service';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -232,6 +232,7 @@ export class AdoptaComponent implements OnInit {
   private readonly api = inject(ApiService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   readonly mascotas = signal<MascotaPublica[]>([]);
   readonly seleccionada = signal<MascotaPublica | null>(null);
@@ -253,12 +254,20 @@ export class AdoptaComponent implements OnInit {
       next: (mascotas) => {
         this.mascotas.set(mascotas);
         this.cargando.set(false);
+        this.preseleccionarMascota(mascotas);
       },
       error: () => {
         this.errorCarga.set('No pudimos cargar los animales disponibles. Inténtalo nuevamente.');
         this.cargando.set(false);
       },
     });
+  }
+
+  private preseleccionarMascota(mascotas: MascotaPublica[]): void {
+    const id = Number(this.route.snapshot.queryParamMap.get('mascota'));
+    if (!id) return;
+    const mascota = mascotas.find((item) => item.id === id);
+    if (mascota) this.seleccionar(mascota);
   }
 
   seleccionar(mascota: MascotaPublica): void {

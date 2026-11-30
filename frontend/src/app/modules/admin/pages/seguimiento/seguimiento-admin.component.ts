@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Seguimiento } from '../../../../core/models/api.models';
+import { AlertaSeguimiento, Seguimiento } from '../../../../core/models/api.models';
 import { ApiService } from '../../../../core/services/api.service';
 import { adminConfirmStyles, adminStyles } from '../../admin.styles';
 
@@ -33,6 +33,35 @@ interface Grupo {
 
     @if (error) { <div class="adm-error">{{ error }}</div> }
     @if (mensaje) { <div class="adm-aviso">{{ mensaje }}</div> }
+
+    @if (alertas.length) {
+      <article class="adm-card adm-alertas">
+        <div class="adm-card-head">
+          <h2 class="adm-title" style="font-size:16px">Alertas de seguimiento</h2>
+          <span class="adm-badge rojo">{{ alertas.length }} reportes vencidos sin evidencia</span>
+        </div>
+        <div class="adm-alertas-lista">
+          @for (alerta of alertas; track alerta.id) {
+            <div class="adm-alerta-item">
+              <div>
+                <strong>{{ alerta.mascota_nombre }}</strong> · Mes {{ alerta.mes_programado }}
+                <small>
+                  Vencido hace {{ alerta.dias_vencido }} día(s) · {{ alerta.adoptante_nombre }}
+                </small>
+              </div>
+              <div class="adm-acciones">
+                @if (alerta.contacto_whatsapp) {
+                  <a class="adm-btn primary small" [href]="alerta.contacto_whatsapp" target="_blank" rel="noopener">WhatsApp ↗</a>
+                }
+                @if (alerta.contacto_email) {
+                  <a class="adm-btn ghost small" [href]="alerta.contacto_email">Correo ↗</a>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </article>
+    }
 
     <div class="adm-card" style="display:flex; gap:18px; flex-wrap:wrap">
       @for (item of resumen; track item.color) {
@@ -71,7 +100,14 @@ interface Grupo {
                   <td><span class="adm-badge" [class]="r.semaforo"><span class="adm-dot" [class]="r.semaforo"></span>{{ r.semaforo }}</span></td>
                   <td>
                     @if (r.evidencia_display) {
-                      <a class="adm-link" [href]="r.evidencia_display" target="_blank" rel="noopener">Ver evidencia ↗</a>
+                      <div class="adm-evidencia">
+                        @if (r.es_video) {
+                          <video controls preload="metadata" [src]="r.evidencia_display"></video>
+                        } @else {
+                          <img [src]="r.evidencia_display" [alt]="'Evidencia del mes ' + r.mes_programado" />
+                        }
+                        <a class="adm-link" [href]="r.evidencia_display" target="_blank" rel="noopener">Abrir evidencia ↗</a>
+                      </div>
                     } @else {
                       <span style="color:#667975">Sin cargar</span>
                     }
@@ -144,6 +180,42 @@ interface Grupo {
       .adm-dot.correccion {
         background: #d97706;
       }
+      .adm-alertas {
+        border-left: 3px solid #dc2626;
+      }
+      .adm-alertas-lista {
+        margin-top: 12px;
+        display: grid;
+        gap: 8px;
+      }
+      .adm-alerta-item {
+        padding: 10px 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        border: 1px solid #fecaca;
+        border-radius: 9px;
+        background: #fff7f7;
+        font-size: 12px;
+      }
+      .adm-alerta-item small {
+        margin-left: 6px;
+        color: #667975;
+      }
+      .adm-evidencia {
+        display: grid;
+        gap: 6px;
+        max-width: 170px;
+      }
+      .adm-evidencia img,
+      .adm-evidencia video {
+        width: 150px;
+        max-height: 96px;
+        border: 1px solid var(--public-line);
+        border-radius: 8px;
+        object-fit: cover;
+      }
     `,
   ],
 })
@@ -152,6 +224,7 @@ export class SeguimientoAdminComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
 
   reportes: Seguimiento[] = [];
+  alertas: AlertaSeguimiento[] = [];
   grupos: Grupo[] = [];
   filtro = '';
   error = '';
@@ -189,6 +262,17 @@ export class SeguimientoAdminComponent implements OnInit {
       },
       error: () => {
         this.error = 'No se pudieron cargar los reportes. Verifica el backend.';
+        this.cdr.markForCheck();
+      },
+    });
+
+    this.api.alertasSeguimiento().subscribe({
+      next: (respuesta) => {
+        this.alertas = respuesta;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.error = 'No se pudieron cargar las alertas de seguimiento.';
         this.cdr.markForCheck();
       },
     });

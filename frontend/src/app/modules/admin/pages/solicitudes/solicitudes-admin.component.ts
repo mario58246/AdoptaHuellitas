@@ -48,6 +48,12 @@ import { adminConfirmStyles, adminStyles } from '../../admin.styles';
                     <button class="adm-btn primary small" type="button" (click)="resolver(s, true)">Aprobar</button>
                     <button class="adm-btn danger small" type="button" (click)="resolver(s, false)">Rechazar</button>
                   }
+                  @if (s.estado_solicitud === 'Aprobada' && s.puede_marcar_recogida) {
+                    <button class="adm-btn recogido small" type="button"
+                      [disabled]="marcandoId === s.id" (click)="prepararRecogida(s)">
+                      {{ s.mascota_nombre }} ya fue recogida del refugio
+                    </button>
+                  }
                 </div>
               </td>
             </tr>
@@ -61,6 +67,40 @@ import { adminConfirmStyles, adminStyles } from '../../admin.styles';
                     <div class="completo"><strong style="font-size:11px; color:#667975">MOTIVO</strong><p style="font-size:12px; margin:4px 0">{{ s.motivo_adopcion || '—' }}</p></div>
                     @if (s.observaciones_admin) {
                       <div class="completo"><strong style="font-size:11px; color:#667975">OBSERVACIONES DEL REFUGIO</strong><p style="font-size:12px; margin:4px 0">{{ s.observaciones_admin }}</p></div>
+                    }
+                    @if (s.estado_solicitud === 'Aprobada') {
+                      <div class="completo adm-contacto">
+                        <strong style="font-size:11px; color:#667975">CONTACTO DEL ADOPTANTE</strong>
+                        <p style="font-size:12px; margin:4px 0">
+                          {{ s.adoptante_telefono }} · {{ s.adoptante_email }}
+                        </p>
+                        <div class="adm-acciones">
+                          @if (s.contacto_whatsapp) {
+                            <a class="adm-btn primary small" [href]="s.contacto_whatsapp" target="_blank" rel="noopener">Abrir WhatsApp ↗</a>
+                          }
+                          @if (s.contacto_email) {
+                            <a class="adm-btn ghost small" [href]="s.contacto_email">Enviar correo ↗</a>
+                          }
+                        </div>
+                      </div>
+                    }
+                    @if (s.recogida_coordinada) {
+                      <div class="completo adm-recogida">
+                        <strong style="font-size:11px; color:#667975">RECOGIDA COORDINADA POR EL ADOPTANTE</strong>
+                        <p style="font-size:12px; margin:4px 0">
+                          Aviso recibido el {{ s.recogida_contactada_en! | date:'dd/MM/yy HH:mm' }}.
+                          @if (s.recogida_mensaje) { {{ s.recogida_mensaje }} }
+                        </p>
+                      </div>
+                    }
+                    @if (s.recogida_realizada) {
+                      <div class="completo adm-recogida-final">
+                        <strong style="font-size:11px; color:#667975">ENTREGA CONFIRMADA POR EL REFUGIO</strong>
+                        <p style="font-size:12px; margin:4px 0">
+                          {{ s.mascota_nombre }} fue recogida el {{ s.recogida_realizada_en! | date:'dd/MM/yy HH:mm' }}.
+                          El adoptante ya no ve el aviso para coordinar la recogida.
+                        </p>
+                      </div>
                     }
                   </div>
                 </td>
@@ -88,6 +128,18 @@ import { adminConfirmStyles, adminStyles } from '../../admin.styles';
               La solicitud de {{ pendiente.solicitud.nombre_adoptante }} quedará marcada como rechazada.
             }
           </p>
+          @if (pendiente.aprobar) {
+            <div class="adm-contacto-modal">
+              <strong>WHATSAPP DEL ADOPTANTE</strong>
+              <span>{{ pendiente.solicitud.adoptante_telefono || 'Sin celular registrado' }}</span>
+              <span>{{ pendiente.solicitud.adoptante_email }}</span>
+              @if (pendiente.solicitud.contacto_whatsapp) {
+                <a class="adm-btn primary small" [href]="pendiente.solicitud.contacto_whatsapp" target="_blank" rel="noopener">
+                  Abrir WhatsApp ↗
+                </a>
+              }
+            </div>
+          }
           <div class="adm-modal-foot">
             <button class="adm-btn ghost" type="button" (click)="cerrarModal()">Cancelar</button>
             <button class="adm-btn" [class.primary]="pendiente.aprobar" [class.danger]="!pendiente.aprobar"
@@ -98,8 +150,81 @@ import { adminConfirmStyles, adminStyles } from '../../admin.styles';
         </div>
       </div>
     }
+
+    @if (recogidaPendiente) {
+      <div class="adm-overlay" (click)="cancelarRecogida()">
+        <div class="adm-modal adm-confirm" role="dialog" aria-modal="true"
+          (click)="$event.stopPropagation()">
+          <div class="adm-confirm-icon verde" aria-hidden="true">✓</div>
+          <h3>Confirmar entrega</h3>
+          <p>
+            ¿Confirmas que {{ recogidaPendiente.mascota_nombre }} ya fue recogida del refugio?
+            Esta acción actualizará la solicitud y el adoptante dejará de ver las instrucciones
+            para coordinar la recogida.
+          </p>
+          <div class="adm-modal-foot">
+            <button class="adm-btn ghost" type="button" (click)="cancelarRecogida()">Cancelar</button>
+            <button class="adm-btn primary" type="button" (click)="confirmarRecogida()">
+              Sí, ya fue recogida
+            </button>
+          </div>
+        </div>
+      </div>
+    }
   `,
-  styles: [adminStyles, adminConfirmStyles],
+  styles: [
+    adminStyles,
+    adminConfirmStyles,
+    `
+      .adm-recogida {
+        padding: 10px 12px;
+        border-left: 3px solid #d97706;
+        border-radius: 8px;
+        background: #fff7ed;
+      }
+
+      .adm-btn.recogido {
+        border-color: #c4b5fd;
+        color: #fff;
+        background: #6d28d9;
+      }
+
+      .adm-btn.recogido:hover:not(:disabled) {
+        background: #5b21b6;
+      }
+
+      .adm-recogida-final {
+        padding: 10px 12px;
+        border-left: 3px solid #6d28d9;
+        border-radius: 8px;
+        background: #f3efff;
+      }
+
+      .adm-contacto {
+        padding: 10px 12px;
+        border-left: 3px solid var(--public-green, #2f6b55);
+        border-radius: 8px;
+        background: #eef7f2;
+      }
+
+      .adm-contacto-modal {
+        margin: 12px 0;
+        padding: 12px;
+        display: grid;
+        gap: 6px;
+        border: 1px solid #c5e0d5;
+        border-radius: 10px;
+        background: #f3faf6;
+        font-size: 12px;
+      }
+
+      .adm-contacto-modal strong {
+        color: #667975;
+        font-size: 10px;
+        letter-spacing: 0.06em;
+      }
+    `,
+  ],
 })
 export class SolicitudesAdminComponent implements OnInit {
   private readonly api = inject(ApiService);
@@ -110,6 +235,8 @@ export class SolicitudesAdminComponent implements OnInit {
   filtro = '';
   seleccionada: number | null = null;
   pendiente: { solicitud: Solicitud; aprobar: boolean } | null = null;
+  recogidaPendiente: Solicitud | null = null;
+  marcandoId: number | null = null;
   error = '';
   mensaje = '';
 
@@ -162,13 +289,56 @@ export class SolicitudesAdminComponent implements OnInit {
     peticion.subscribe({
       next: () => {
         this.mensaje = pendiente.aprobar
-          ? 'Adopción aprobada. El plan de 15 reportes ya está activo.'
+          ? `Adopción aprobada. WhatsApp del adoptante: ${
+              pendiente.solicitud.adoptante_telefono || 'sin celular registrado'
+            }. El plan de 15 reportes ya está activo.`
           : 'Solicitud rechazada.';
         this.cargar();
         this.cdr.markForCheck();
       },
       error: () => {
         this.error = 'No se pudo actualizar la solicitud.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  prepararRecogida(s: Solicitud): void {
+    this.recogidaPendiente = s;
+    this.error = '';
+    this.cdr.markForCheck();
+  }
+
+  cancelarRecogida(): void {
+    this.recogidaPendiente = null;
+    this.cdr.markForCheck();
+  }
+
+  confirmarRecogida(): void {
+    const solicitud = this.recogidaPendiente;
+    this.recogidaPendiente = null;
+    if (solicitud) {
+      this.marcarRecogida(solicitud);
+    }
+    this.cdr.markForCheck();
+  }
+
+  marcarRecogida(s: Solicitud): void {
+    this.marcandoId = s.id;
+    this.error = '';
+    this.api.marcarRecogida(s.id).subscribe({
+      next: () => {
+        this.marcandoId = null;
+        this.mensaje = `${s.mascota_nombre} ya fue recogida del refugio.`;
+        this.cargar();
+        this.cdr.markForCheck();
+      },
+      error: (fallo: unknown) => {
+        this.marcandoId = null;
+        const detalle = detalleErrorBackend(fallo);
+        this.error = detalle
+          ? `No se pudo confirmar la recogida: ${detalle}`
+          : 'No se pudo confirmar la recogida. Inténtalo nuevamente.';
         this.cdr.markForCheck();
       },
     });
@@ -183,4 +353,28 @@ export class SolicitudesAdminComponent implements OnInit {
     };
     return mapa[estado] ?? 'gris';
   }
+}
+
+function detalleErrorBackend(fallo: unknown): string | null {
+  const respuesta = (fallo as { error?: unknown } | null)?.error;
+  if (!respuesta || typeof respuesta !== 'object') {
+    return null;
+  }
+
+  const datos = respuesta as Record<string, unknown>;
+  const detalle = datos['detail'];
+  if (typeof detalle === 'string' && detalle.trim()) {
+    return detalle.trim();
+  }
+
+  for (const valor of Object.values(datos)) {
+    if (Array.isArray(valor) && typeof valor[0] === 'string' && valor[0].trim()) {
+      return valor[0].trim();
+    }
+    if (typeof valor === 'string' && valor.trim()) {
+      return valor.trim();
+    }
+  }
+
+  return null;
 }

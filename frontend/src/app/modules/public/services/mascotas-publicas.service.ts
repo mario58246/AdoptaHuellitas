@@ -1,6 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
-import { Especie, Mascota } from '../../../core/models/api.models';
+import {
+  EstadoAdopcion,
+  Especie,
+  Mascota,
+} from '../../../core/models/api.models';
 import { ApiService } from '../../../core/services/api.service';
 
 export interface MascotaPublica {
@@ -11,6 +15,7 @@ export interface MascotaPublica {
   tamano: string;
   sexo: string;
   actividad: string;
+  estado: EstadoAdopcion;
   historia: string;
   imagen: string;
   imagenAlternativa: string;
@@ -21,19 +26,20 @@ export class MascotasPublicasService {
   private readonly api = inject(ApiService);
 
   disponibles(): Observable<MascotaPublica[]> {
-    return this.api
-      .mascotas({ estado_adopcion: 'Disponible' })
-      .pipe(
-        map((respuesta) =>
-          respuesta.results
-            .filter(
-              (mascota) =>
-                !mascota.archivada &&
-                (mascota.especie === 'Perro' || mascota.especie === 'Gato'),
-            )
-            .map((mascota) => this.mapear(mascota)),
-        ),
-      );
+    const estadosCandidatos: EstadoAdopcion[] = ['Disponible', 'En Proceso'];
+
+    return this.api.mascotas().pipe(
+      map((respuesta) =>
+        respuesta.results
+          .filter(
+            (mascota) =>
+              !mascota.archivada &&
+              estadosCandidatos.includes(mascota.estado_adopcion) &&
+              (mascota.especie === 'Perro' || mascota.especie === 'Gato'),
+          )
+          .map((mascota) => this.mapear(mascota)),
+      ),
+    );
   }
 
   private mapear(mascota: Mascota): MascotaPublica {
@@ -47,6 +53,7 @@ export class MascotasPublicasService {
       tamano: mascota.tamaño,
       sexo: mascota.sexo,
       actividad: mascota.nivel_actividad,
+      estado: mascota.estado_adopcion,
       historia: mascota.historia || 'Conoce más sobre esta mascota escribiéndonos.',
       imagen: mascota.imagen_display || imagenAlternativa,
       imagenAlternativa,

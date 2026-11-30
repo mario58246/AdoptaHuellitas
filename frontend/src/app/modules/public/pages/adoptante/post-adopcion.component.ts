@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Seguimiento } from '../../../../core/models/api.models';
@@ -10,6 +10,18 @@ interface GrupoSeguimientosMascota {
   nombre: string;
   reportes: Seguimiento[];
 }
+
+const EXTENSIONES_VIDEO = ['mp4', 'webm', 'mov', 'm4v', 'ogv'];
+const EXTENSIONES_EVIDENCIA = [
+  'jpg',
+  'jpeg',
+  'png',
+  'webp',
+  'gif',
+  'avif',
+  ...EXTENSIONES_VIDEO,
+];
+const LIMITE_EVIDENCIA = 50 * 1024 * 1024;
 
 @Component({
   selector: 'app-post-adopcion',
@@ -125,6 +137,16 @@ interface GrupoSeguimientosMascota {
                         @if (reporte.observaciones_adoptante) {
                           <p class="portal-report-detail"><strong>Tu nota:</strong> {{ reporte.observaciones_adoptante }}</p>
                         }
+                        @if (reporte.evidencia_display) {
+                          <div class="portal-report-evidence">
+                            @if (reporte.es_video) {
+                              <video controls preload="metadata" [src]="reporte.evidencia_display"></video>
+                            } @else {
+                              <img [src]="reporte.evidencia_display" [alt]="'Evidencia del mes ' + reporte.mes_programado" />
+                            }
+                            <a [href]="reporte.evidencia_display" target="_blank" rel="noopener">Ver evidencia ↗</a>
+                          </div>
+                        }
                         @if (reporte.puede_ser_enviado) {
                           <button
                             class="portal-report-toggle"
@@ -165,14 +187,27 @@ interface GrupoSeguimientosMascota {
                       </p>
                       <div class="portal-form-grid">
                         <div class="portal-field full">
-                          <label [for]="'archivo-' + reporte.id">Foto o video</label>
+                          <label [for]="'archivo-' + reporte.id">Foto o video (máx. 50 MB)</label>
                           <input
                             class="portal-file"
                             [id]="'archivo-' + reporte.id"
                             type="file"
-                            accept="image/*,video/*"
+                            accept="image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm,video/quicktime,video/x-m4v,video/ogg"
                             (change)="seleccionarArchivo($event)"
                           />
+                          <small class="portal-file-hint">
+                            Formatos admitidos: JPG, PNG, WEBP, GIF, AVIF, MP4, WEBM, MOV, M4V y OGV.
+                          </small>
+                          @if (archivo) {
+                            <div class="portal-file-preview">
+                              @if (esVideoArchivo(archivo)) {
+                                <video controls preload="metadata" [src]="vistaPrevia"></video>
+                              } @else {
+                                <img [src]="vistaPrevia" [alt]="'Vista previa de ' + archivo.name" />
+                              }
+                              <span>{{ archivo.name }} · {{ formatearTamano(archivo.size) }}</span>
+                            </div>
+                          }
                         </div>
                         <div class="portal-field full">
                           <label [for]="'url-' + reporte.id">Enlace a la evidencia</label>
@@ -208,7 +243,7 @@ interface GrupoSeguimientosMascota {
                       <h3>Comparte cómo va su adaptación</h3>
                       <p>Selecciona un reporte habilitado para preparar el envío de evidencias.</p>
                       <ul>
-                        <li>Adjunta una foto o video.</li>
+                        <li>Adjunta una foto o video de hasta 50 MB.</li>
                         <li>También puedes compartir un enlace.</li>
                         <li>Añade una nota sobre su bienestar.</li>
                       </ul>
@@ -564,6 +599,33 @@ interface GrupoSeguimientosMascota {
         line-height: 1.45;
       }
 
+      .portal-report-evidence,
+      .portal-file-preview {
+        margin-top: 8px;
+        display: grid;
+        gap: 6px;
+      }
+
+      .portal-report-evidence img,
+      .portal-report-evidence video,
+      .portal-file-preview img,
+      .portal-file-preview video {
+        width: 100%;
+        max-width: 190px;
+        max-height: 110px;
+        border: 1px solid var(--public-line);
+        border-radius: 8px;
+        object-fit: cover;
+      }
+
+      .portal-report-evidence a,
+      .portal-file-preview span,
+      .portal-file-hint {
+        color: var(--public-muted);
+        font-size: 10px;
+        line-height: 1.4;
+      }
+
       .portal-report-toggle {
         width: 100%;
         min-height: 30px;
@@ -734,7 +796,7 @@ interface GrupoSeguimientosMascota {
     `,
   ],
 })
-export class PostAdopcionComponent implements OnInit {
+export class PostAdopcionComponent implements OnInit, OnDestroy {
   private readonly api = inject(ApiService);
 
   readonly reportes = signal<Seguimiento[]>([]);
@@ -768,6 +830,8 @@ export class PostAdopcionComponent implements OnInit {
   url = '';
   observaciones = '';
   archivo: File | undefined;
+  vistaPrevia = '';
+  private urlVistaPrevia: string | null = null;
 
   ngOnInit(): void {
     this.api.seguimientos().subscribe({
@@ -791,7 +855,7 @@ export class PostAdopcionComponent implements OnInit {
     this.formularioAbierto.set(this.formularioAbierto() === id ? null : id);
     this.url = '';
     this.observaciones = '';
-    this.archivo = undefined;
+    this.limpiarArchivo();
     this.errorEnvio.set('');
   }
 
@@ -813,7 +877,62 @@ export class PostAdopcionComponent implements OnInit {
   }
 
   seleccionarArchivo(event: Event): void {
-    this.archivo = (event.target as HTMLInputElement).files?.[0];
+    const entrada = event.target as HTMLInputElement;
+    const archivo = entrada.files?.[0];
+    this.limpiarArchivo();
+    this.errorEnvio.set('');
+
+    if (!archivo) {
+      return;
+    }
+
+    const extension = this.extensionArchivo(archivo.name);
+    if (!EXTENSIONES_EVIDENCIA.includes(extension)) {
+      entrada.value = '';
+      this.errorEnvio.set(
+        'Formato no admitido. Usa una foto (JPG, PNG, WEBP, GIF, AVIF) o un video (MP4, WEBM, MOV, M4V, OGV).',
+      );
+      return;
+    }
+    if (archivo.size > LIMITE_EVIDENCIA) {
+      entrada.value = '';
+      this.errorEnvio.set('El archivo de evidencia no puede superar los 50 MB.');
+      return;
+    }
+
+    this.archivo = archivo;
+    this.urlVistaPrevia = URL.createObjectURL(archivo);
+    this.vistaPrevia = this.urlVistaPrevia;
+  }
+
+  esVideoArchivo(archivo: File): boolean {
+    return (
+      archivo.type.startsWith('video/') ||
+      EXTENSIONES_VIDEO.includes(this.extensionArchivo(archivo.name))
+    );
+  }
+
+  formatearTamano(bytes: number): string {
+    return bytes >= 1024 * 1024
+      ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+      : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  }
+
+  ngOnDestroy(): void {
+    this.limpiarArchivo();
+  }
+
+  private extensionArchivo(nombre: string): string {
+    return nombre.includes('.') ? nombre.split('.').pop()!.toLowerCase() : '';
+  }
+
+  private limpiarArchivo(): void {
+    if (this.urlVistaPrevia) {
+      URL.revokeObjectURL(this.urlVistaPrevia);
+      this.urlVistaPrevia = null;
+    }
+    this.vistaPrevia = '';
+    this.archivo = undefined;
   }
 
   enviarEvidencia(reporte: Seguimiento): void {
@@ -844,13 +963,23 @@ export class PostAdopcionComponent implements OnInit {
             items.map((item) => (item.id === actualizado.id ? actualizado : item)),
           );
           this.formularioAbierto.set(null);
+          this.url = '';
+          this.observaciones = '';
+          this.limpiarArchivo();
           this.enviando.set(false);
         },
         error: (error: HttpErrorResponse) => {
+          const datos = error.error as Record<string, unknown> | null;
+          const mensaje = datos
+            ? Object.values(datos)
+                .flatMap((valor) =>
+                  Array.isArray(valor) ? valor.map(String) : typeof valor === 'string' ? [valor] : [],
+                )[0]
+            : undefined;
           this.errorEnvio.set(
             error.status === 0
               ? 'No se pudo conectar con el servidor. Inténtalo nuevamente.'
-              : 'No pudimos enviar la evidencia. Revisa el archivo o enlace e inténtalo nuevamente.',
+              : mensaje ?? 'No pudimos enviar la evidencia. Revisa el archivo o enlace e inténtalo nuevamente.',
           );
           this.enviando.set(false);
         },

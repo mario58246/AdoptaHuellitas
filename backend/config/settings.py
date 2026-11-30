@@ -128,6 +128,10 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
+# Los videos de seguimiento pueden superar el límite por defecto de Django (2,5 MB).
+DATA_UPLOAD_MAX_MEMORY_SIZE = 50 * 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 50 * 1024 * 1024
+
 # Almacenamiento híbrido: archivos locales en desarrollo, Cloudinary en producción.
 CLOUDINARY_URL = env("CLOUDINARY_URL", default="")
 CLOUDINARY_STORAGE = {"MEDIA_TAG": "adopta-huellitas"}

@@ -173,7 +173,7 @@
 }
 
 .home-hero-art {
-  min-height: 540px;
+  min-height: 460px;
   position: relative;
   animation: home-arrive 0.8s 0.08s both;
 }
@@ -187,6 +187,8 @@
   object-position: center;
   border-radius: 120px 32px 150px 32px;
   box-shadow: 0 24px 55px rgb(23 49 46 / 17%);
+  transform: scale(0.94);
+  transform-origin: center;
 }
 
 .home-hero-note {
@@ -768,7 +770,7 @@
   }
 
   .home-hero-art {
-    min-height: 440px;
+    min-height: 380px;
   }
 
   .home-step-grid {
@@ -809,7 +811,7 @@
   }
 
   .home-hero-art {
-    min-height: 360px;
+    min-height: 310px;
     margin: 0 8px 8px;
   }
 

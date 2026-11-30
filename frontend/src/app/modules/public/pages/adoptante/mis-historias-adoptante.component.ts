@@ -22,6 +22,14 @@ import { ApiService } from '../../../../core/services/api.service';
       </div>
 
       <div class="portal-panel historia-form-panel" id="historia-form">
+        <div class="historia-form-head">
+          <span class="historia-form-icon" aria-hidden="true">♡</span>
+          <div>
+            <h2>Cuéntanos tu historia</h2>
+            <p>Cada detalle ayuda a que el refugio conozca el vínculo que están construyendo.</p>
+          </div>
+        </div>
+
         @if (editandoId()) {
           <p class="historia-editando" role="status">
             Estás editando una historia. Si estaba publicada, volverá a revisión y dejará de
@@ -118,6 +126,43 @@ import { ApiService } from '../../../../core/services/api.service';
     `
       .historia-form-panel {
         margin-top: 8px;
+        padding: clamp(20px, 3vw, 28px);
+        border: 1px solid #e4d4ef;
+        border-radius: 18px;
+        background: linear-gradient(145deg, #fbf7fe 0%, #fff 65%);
+        box-shadow: 0 18px 45px rgb(113 59 141 / 10%);
+      }
+
+      .historia-form-head {
+        margin-bottom: 18px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .historia-form-icon {
+        width: 46px;
+        height: 46px;
+        flex: 0 0 46px;
+        display: grid;
+        place-items: center;
+        border-radius: 14px;
+        background: var(--public-purple);
+        box-shadow: 0 8px 18px rgb(113 59 141 / 22%);
+        color: #fff;
+        font-size: 22px;
+      }
+
+      .historia-form-head h2 {
+        margin: 0 0 4px;
+        color: var(--public-purple);
+        font: 700 19px 'Franklin Gothic Medium', 'Trebuchet MS', sans-serif;
+      }
+
+      .historia-form-head p {
+        margin: 0;
+        color: var(--public-muted);
+        font-size: 12px;
       }
 
       .historia-form {
@@ -128,27 +173,63 @@ import { ApiService } from '../../../../core/services/api.service';
 
       .historia-form label {
         display: grid;
-        gap: 6px;
-        color: var(--public-ink);
+        gap: 8px;
+        padding: 14px;
+        border: 1px solid #efe4f6;
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 4px 14px rgb(113 59 141 / 4%);
+        color: var(--public-purple);
         font-size: 12px;
-        font-weight: 700;
+        font-weight: 800;
       }
 
       .historia-form input,
       .historia-form textarea {
         width: 100%;
-        padding: 10px 12px;
-        border: 1px solid var(--public-orange-line);
-        border-radius: 9px;
-        background: #fff;
+        padding: 11px 12px;
+        border: 1px solid #e3d3ee;
+        border-radius: 10px;
+        background: #fdfbff;
         color: var(--public-ink);
         font: inherit;
         font-size: 13px;
+        transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
+      }
+
+      .historia-form input:focus,
+      .historia-form textarea:focus {
+        outline: none;
+        border-color: var(--public-purple);
+        background: #fff;
+        box-shadow: 0 0 0 3px rgb(113 59 141 / 14%);
+      }
+
+      .historia-form input[type='file'] {
+        padding: 9px;
+        border-style: dashed;
+        background: #fbf7fe;
+        color: var(--public-muted);
+        font-size: 12px;
+      }
+
+      .historia-form input[type='file']::file-selector-button {
+        margin-right: 10px;
+        padding: 8px 12px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--public-purple);
+        color: #fff;
+        font: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
       }
 
       .historia-form textarea {
-        min-height: 120px;
+        min-height: 140px;
         resize: vertical;
+        line-height: 1.55;
       }
 
       .historia-field-wide {
@@ -158,14 +239,26 @@ import { ApiService } from '../../../../core/services/api.service';
       .historia-actions {
         grid-column: 1 / -1;
         display: flex;
+        align-items: center;
         justify-content: flex-end;
+        gap: 10px;
+      }
+
+      .historia-actions .public-button {
+        border-color: var(--public-purple);
+        background: var(--public-purple);
+        box-shadow: 0 10px 22px rgb(113 59 141 / 20%);
+      }
+
+      .historia-actions .public-button:hover {
+        background: var(--public-purple-hover);
       }
 
       .historia-mensaje {
         grid-column: 1 / -1;
         margin: 0;
-        padding: 10px 12px;
-        border-radius: 9px;
+        padding: 11px 13px;
+        border-radius: 10px;
         font-size: 12px;
       }
 
@@ -181,11 +274,11 @@ import { ApiService } from '../../../../core/services/api.service';
 
       .historia-editando {
         margin: 0 0 14px;
-        padding: 10px 12px;
-        border-left: 3px solid #d97706;
-        border-radius: 8px;
-        background: #fff7ed;
-        color: #8a4b08;
+        padding: 11px 13px;
+        border-left: 3px solid var(--public-purple);
+        border-radius: 10px;
+        background: #f7f0fb;
+        color: #5c2f75;
         font-size: 12px;
         line-height: 1.55;
       }
@@ -194,32 +287,46 @@ import { ApiService } from '../../../../core/services/api.service';
       .historia-editar {
         border: 0;
         background: transparent;
-        color: var(--public-green);
+        color: var(--public-purple);
         font-size: 12px;
         font-weight: 700;
         text-decoration: underline;
         cursor: pointer;
       }
 
+      .historia-cancelar:hover,
+      .historia-editar:hover {
+        color: var(--public-purple-hover);
+      }
+
       .historia-listado {
         margin-top: 18px;
+        padding: 22px;
+        border: 1px solid #e4d4ef;
+        border-radius: 18px;
+        background: linear-gradient(145deg, #fbf7fe 0%, #fff 65%);
+      }
+
+      .historia-listado .portal-section-title {
+        color: var(--public-purple);
       }
 
       .historia-item {
-        padding: 11px 0;
+        padding: 12px 0;
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        border-top: 1px solid var(--public-orange-line);
+        border-top: 1px solid #efe4f6;
       }
 
       .historia-miniatura {
-        width: 54px;
-        height: 54px;
-        flex: 0 0 54px;
-        border-radius: 9px;
+        width: 58px;
+        height: 58px;
+        flex: 0 0 58px;
+        border-radius: 12px;
         object-fit: cover;
+        box-shadow: 0 6px 16px rgb(113 59 141 / 14%);
       }
 
       .historia-item > div {
@@ -232,7 +339,7 @@ import { ApiService } from '../../../../core/services/api.service';
       }
 
       .historia-item-copy small {
-        color: #8a4b08;
+        color: #6f5a7d;
         font-size: 11px;
       }
 
@@ -254,8 +361,8 @@ import { ApiService } from '../../../../core/services/api.service';
       }
 
       .historia-estado.pendiente {
-        color: #8b5b13;
-        background: #fff1d6;
+        color: var(--public-purple);
+        background: #f0e4f7;
       }
 
       .historia-estado.publicada {
@@ -276,6 +383,10 @@ import { ApiService } from '../../../../core/services/api.service';
       @media (max-width: 680px) {
         .historia-form {
           grid-template-columns: 1fr;
+        }
+
+        .historia-form-head {
+          align-items: flex-start;
         }
       }
     `,

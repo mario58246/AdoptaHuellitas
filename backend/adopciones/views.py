@@ -316,10 +316,13 @@ class SolicitudAdopcionViewSet(viewsets.ModelViewSet):
     def marcar_recogida(self, request, pk=None):
         """El refugio confirma que la mascota ya fue entregada al adoptante."""
         solicitud = self.get_object()
-        if not solicitud.puede_marcar_recogida:
+        # Un clic repetido desde una pestaña abierta antes de la confirmación
+        # no debe mostrar un error: la operación ya se realizó.
+        if solicitud.recogida_realizada:
+            return Response(self.get_serializer(solicitud).data)
+        if solicitud.estado_solicitud != solicitud.EstadoSolicitud.APROBADA:
             raise ValidationError(
-                "Solo se puede marcar la recogida de una adopción aprobada "
-                "que todavía no haya sido entregada."
+                "Solo se puede marcar la recogida de una adopción aprobada."
             )
         solicitud.recogida_realizada_en = timezone.now()
         solicitud.save(update_fields=["recogida_realizada_en"])

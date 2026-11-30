@@ -691,7 +691,7 @@ class RecogidaEdicionHistoriaTests(TestCase):
         self.assertTrue(datos["recogida_realizada"])
         self.assertFalse(datos["puede_coordinar_recogida"])
 
-    def test_solo_admin_puede_marcar_recogida_y_no_se_repite(self):
+    def test_solo_admin_puede_marcar_recogida_y_repite_es_idempotente(self):
         self.client.force_authenticate(self.usuario)
         respuesta = self.client.post(
             f"/api/solicitudes/{self.solicitud.id}/marcar-recogida/",
@@ -707,8 +707,35 @@ class RecogidaEdicionHistoriaTests(TestCase):
         )
         self.client.force_authenticate(administrador)
         url = f"/api/solicitudes/{self.solicitud.id}/marcar-recogida/"
-        self.assertEqual(self.client.post(url, {}, format="json").status_code, 200)
-        self.assertEqual(self.client.post(url, {}, format="json").status_code, 400)
+        primera = self.client.post(url, {}, format="json")
+        self.assertEqual(primera.status_code, 200)
+        self.solicitud.refresh_from_db()
+        primera_fecha = self.solicitud.recogida_realizada_en
+
+        segunda = self.client.post(url, {}, format="json")
+        self.assertEqual(segunda.status_code, 200)
+        self.solicitud.refresh_from_db()
+        self.assertEqual(self.solicitud.recogida_realizada_en, primera_fecha)
+
+    def test_admin_no_puede_marcar_recogida_sin_aprobacion(self):
+        self.solicitud.estado_solicitud = SolicitudAdopcion.EstadoSolicitud.PENDIENTE
+        self.solicitud.save(update_fields=["estado_solicitud"])
+        administrador = get_user_model().objects.create_superuser(
+            username="refugio-pendiente",
+            email="refugio-pendiente@example.com",
+            password="clave-segura-123",
+        )
+        self.client.force_authenticate(administrador)
+
+        respuesta = self.client.post(
+            f"/api/solicitudes/{self.solicitud.id}/marcar-recogida/",
+            {},
+            format="json",
+        )
+
+        self.assertEqual(respuesta.status_code, 400)
+        self.solicitud.refresh_from_db()
+        self.assertIsNone(self.solicitud.recogida_realizada_en)
 
     def test_autor_edita_historia_publicada_y_vuelve_a_revision(self):
         historia = HistoriaAdopcion.objects.create(

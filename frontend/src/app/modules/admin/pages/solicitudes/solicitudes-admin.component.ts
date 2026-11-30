@@ -333,9 +333,12 @@ export class SolicitudesAdminComponent implements OnInit {
         this.cargar();
         this.cdr.markForCheck();
       },
-      error: () => {
+      error: (fallo: unknown) => {
         this.marcandoId = null;
-        this.error = 'No se pudo confirmar la recogida. Inténtalo nuevamente.';
+        const detalle = detalleErrorBackend(fallo);
+        this.error = detalle
+          ? `No se pudo confirmar la recogida: ${detalle}`
+          : 'No se pudo confirmar la recogida. Inténtalo nuevamente.';
         this.cdr.markForCheck();
       },
     });
@@ -350,4 +353,28 @@ export class SolicitudesAdminComponent implements OnInit {
     };
     return mapa[estado] ?? 'gris';
   }
+}
+
+function detalleErrorBackend(fallo: unknown): string | null {
+  const respuesta = (fallo as { error?: unknown } | null)?.error;
+  if (!respuesta || typeof respuesta !== 'object') {
+    return null;
+  }
+
+  const datos = respuesta as Record<string, unknown>;
+  const detalle = datos['detail'];
+  if (typeof detalle === 'string' && detalle.trim()) {
+    return detalle.trim();
+  }
+
+  for (const valor of Object.values(datos)) {
+    if (Array.isArray(valor) && typeof valor[0] === 'string' && valor[0].trim()) {
+      return valor[0].trim();
+    }
+    if (typeof valor === 'string' && valor.trim()) {
+      return valor.trim();
+    }
+  }
+
+  return null;
 }
